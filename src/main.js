@@ -5,7 +5,7 @@ import { initAssistant } from './assistant.js';
 
 let EXPERIMENTS = null;
 try {
-  const res = await fetch('/experiments/experiments.json');
+  const res = await fetch('/data/experiments.json');
   EXPERIMENTS = (await res.json()).experiments;
 } catch (e) { EXPERIMENTS = []; }
 
