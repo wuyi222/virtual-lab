@@ -191,7 +191,11 @@ let rotating = false;
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('mousedown', e => { if (e.button === 2 && held && started) rotating = true; });
 document.addEventListener('mouseup', e => { if (e.button === 2) rotating = false; });
-addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'KeyE' && !isTyping()) handleClick(); });
+addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (e.code === 'KeyE' && !isTyping()) handleClick();
+  if (e.code === 'KeyQ' && held && !isTyping()) dropHeld(true);
+});
 addEventListener('keyup', e => { keys[e.code] = false; });
 
 let touchId = null, lastTX = 0, lastTY = 0;
@@ -260,7 +264,7 @@ function raycast() {
       else if (held.isTweezers && hoverPickable.kind === 'container') promptText.textContent = held.heldSolid ? `将夹取的固体放入${hoverPickable.name}（点击/E）` : '镊子是空的 · 先对准固体瓶夹取';
       else if (hoverPickable.kind === 'container' && (held.kind === 'reagent' || held.kind === 'solid' || held.isLamp)) {
         promptText.textContent = held.isLamp ? `用酒精灯加热${hoverPickable.name}（点击/E）` : `将${held.name}加入${hoverPickable.name}（点击/E）`;
-      } else promptText.textContent = `放置 ${held.name}（点击/E）`;
+      } else promptText.textContent = `放置 ${held.name}（E）· 抛掷（Q）`;
     } else promptText.textContent = hoverPickable.kind === 'faucet' ? '水龙头 · 点击开水' : `拿起 ${hoverPickable.name}（点击 或 按 E）`;
   } else promptEl.classList.add('hidden');
 }
@@ -286,7 +290,7 @@ function pickUp(item) {
   held = item;
   heldLabel.textContent = '✋ ' + item.name;
   heldLabel.classList.remove('hidden');
-  showToast('拿起了 ' + item.name + '（右键拖动旋转角度 · 对准容器按 E 倒入/放入 · 对准空地按 E 放置）');
+  showToast('拿起了 ' + item.name + '（右键拖动旋转 · 对准容器按 E 倒入/放入 · 按 E 放置 · 按 Q 抛掷）');
 }
 function dropHeld(withThrow) {
   const item = held;
@@ -305,6 +309,9 @@ function dropHeld(withThrow) {
     } else {
       // 轻放：射线找放置表面（桌面/层板），否则放准星前方地面
       const halfH = item.shape && item.shape.radius ? item.shape.radius : (item.shape && item.shape.halfExtents ? item.shape.halfExtents.y : 0.08);
+      // 摆正（保留水平朝向，去掉俯仰横滚）
+      item.mesh.rotation.x = 0;
+      item.mesh.rotation.z = 0;
       let place;
       const shits = raycaster.intersectObjects(freeLab.surfaces, false);
       if (shits.length && shits[0].distance < 6) {
