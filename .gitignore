@@ -1,0 +1,7 @@
+﻿.env
+logs/
+.tools/
+workbuddy-drafts/
+review/
+node_modules/
+*.log

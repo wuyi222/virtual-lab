@@ -1,0 +1,10 @@
+{
+  "name": "virtual-lab",
+  "version": "1.0.0",
+  "description": "第一人称虚拟实验室 + AI 实验助教（郑航黑客松 · 智能体开发赛道）",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {}
+}

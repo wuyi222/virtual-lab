@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第一人称虚拟实验室 · AI 实验助教</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="scene"></canvas>
+<div id="crosshair"></div>
+
+<!-- 顶部 -->
+<div id="hud-top">
+  <div id="title">🧪 第一人称虚拟实验室 <span id="subtitle">氢电催化 · 基础电路 · 酸碱滴定</span></div>
+  <div id="progress-box">
+    <span id="progress-label">实验进度</span>
+    <span id="progress-dots"><i data-exp="electrolysis" title="氢电催化">🔋</i><i data-exp="circuit" title="基础电路">💡</i><i data-exp="titration" title="酸碱滴定">🧴</i></span>
+  </div>
+</div>
+
+<!-- 准星提示 -->
+<div id="prompt" class="hidden"><span id="prompt-text"></span></div>
+
+<!-- 开始遮罩 -->
+<div id="overlay">
+  <div id="overlay-card">
+    <h1>🧪 第一人称虚拟实验室</h1>
+    <p class="tagline">三个实验台 · 动手做实验 · AI 助教随时答疑</p>
+    <div id="overlay-helps">
+      <p><b>W A S D</b> 移动　<b>鼠标</b> 环顾　<b>点击实验台/设备</b> 交互</p>
+      <p>右下角 <b>🤖 AI 助教</b> 可随时提问</p>
+    </div>
+    <button id="enter-btn">进入实验室</button>
+  </div>
+</div>
+
+<!-- 实验面板 -->
+<div id="panel" class="hidden">
+  <div id="panel-head">
+    <span id="panel-title"></span>
+    <button id="panel-close">✕</button>
+  </div>
+  <div id="panel-body"></div>
+</div>
+
+<!-- AI 助教 -->
+<button id="assistant-btn" title="AI 实验助教">🤖</button>
+<div id="chat" class="hidden">
+  <div id="chat-head">
+    <span>🤖 AI 实验助教</span>
+    <button id="chat-close">✕</button>
+  </div>
+  <div id="chat-msg"></div>
+  <div id="chat-quick"></div>
+  <div id="chat-input-row">
+    <input id="chat-input" placeholder="问我：这个实验要注意什么？" autocomplete="off">
+    <button id="chat-send">发送</button>
+  </div>
+</div>
+
+<div id="loading" class="hidden">加载中…</div>
+<script>
+// 调试钩子：把 JS 错误上报到后端日志（比赛调试用）
+window.addEventListener('error', function (e) {
+  try { fetch('/api/log', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'error', msg: (e.message || 'unknown') + ' @ ' + (e.filename || '') + ':' + (e.lineno || '') }) }); } catch (_) {}
+});
+window.addEventListener('unhandledrejection', function (e) {
+  try { fetch('/api/log', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'unhandledrejection', msg: String(e.reason && e.reason.message || e.reason) }) }); } catch (_) {}
+});
+window.addEventListener('load', function () {
+  try { fetch('/api/log', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'load', msg: 'page loaded' }) }); } catch (_) {}
+});
+</script>
+<script type="module" src="main.js"></script>
+</body>
+</html>

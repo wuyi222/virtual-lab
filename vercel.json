@@ -1,0 +1,6 @@
+{
+  "rewrites": [
+    { "source": "/", "destination": "/src/index.html" },
+    { "source": "/(main.js|lab.js|assistant.js|style.css|vendor/three.module.js)", "destination": "/src/$1" }
+  ]
+}
