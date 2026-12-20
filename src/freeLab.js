@@ -108,6 +108,9 @@ export function buildFreeLab(scene, world, offset) {
   pickables.push({ id: 'match', name: '火柴', kind: 'match', isMatch: true, mesh: matchBox, body: null, noBody: true });
 
   // 镊子（夹取固体）
+  const twTray = box(0.3, 0.02, 0.1, 0x3a4358, { roughness: 0.5 });
+  twTray.position.set(0.45, 0.98, 2.45);
+  group.add(twTray);
   const tweezers = new THREE.Group();
   tweezers.position.set(0.45, 0.99, 2.45);
   const tw1 = box(0.016, 0.03, 0.24, 0xc8ccd8, { metalness: 0.7 });
