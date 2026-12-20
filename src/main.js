@@ -272,7 +272,7 @@ function enterFromOverlay(spotId, panelId) {
     started = true;
     teleport(spotId);
     if (panelId) openPanel(panelId);
-    canvas.requestPointerLock && canvas.requestPointerLock();
+    else canvas.requestPointerLock && canvas.requestPointerLock();
   }));
 }
 document.getElementById('enter-electrolysis').addEventListener('click', () => enterFromOverlay('electrolysis', 'electrolysis'));
@@ -305,7 +305,11 @@ document.addEventListener('mousemove', (e) => {
   player.pitch -= e.movementY * 0.0022;
   player.pitch = Math.max(-1.35, Math.min(1.35, player.pitch));
 });
-addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'KeyE') handleClick(); });
+function isTyping() {
+  const el = document.activeElement;
+  return el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA');
+}
+addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'KeyE' && !isTyping()) handleClick(); });
 addEventListener('keyup', e => { keys[e.code] = false; });
 
 let touchId = null, lastTX = 0, lastTY = 0;
@@ -346,7 +350,7 @@ function raycast() {
   }
   hoverPickable = null;
   if (!hoverInteractive) {
-    const phits = raycaster.intersectObjects(freeLab.pickables.map(p => p.mesh).filter(m => m.visible), true);
+    const phits = raycaster.intersectObjects(freeLab.pickables.map(p => p.mesh).filter(m => m.visible && m !== (held ? held.mesh : null)), true);
     for (const h of phits) {
       let o = h.object;
       while (o) {
@@ -399,7 +403,11 @@ function dropHeld(withThrow) {
   item.held = false;
   held = null;
   heldLabel.classList.add('hidden');
-  if (item.body) {
+  if (!item.body) {
+    // 无物理体的器具（酒精灯）：放回原位
+    if (item.home) item.mesh.position.copy(item.home);
+    item.mesh.rotation.set(0, 0, 0);
+  } else {
     const p = item.mesh.position;
     item.body.position.set(p.x, p.y, p.z);
     item.body.velocity.setZero();
@@ -671,7 +679,10 @@ function petSay(text) {
   petBubbleText.textContent = text.length > 90 ? text.slice(0, 90) + '…' : text;
   petBubble.classList.remove('hidden');
   clearTimeout(bubbleTimer);
-  bubbleTimer = setTimeout(() => { pet.setTalking(false); }, Math.min(4000, 1500 + text.length * 25));
+  bubbleTimer = setTimeout(() => {
+    pet.setTalking(false);
+    petBubble.classList.add('hidden');
+  }, Math.min(6000, 1500 + text.length * 25));
   petBubble._full = text;
 }
 petBubble.addEventListener('click', () => {
@@ -695,6 +706,7 @@ let physAcc = 0;
 const FIXED = 1 / 60;
 
 function move(dt) {
+  if (isTyping()) return;
   const f = (keys['KeyW'] || keys['ArrowUp'] ? 1 : 0) - (keys['KeyS'] || keys['ArrowDown'] ? 1 : 0);
   const s = (keys['KeyD'] || keys['ArrowRight'] ? 1 : 0) - (keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0);
   const sin = Math.sin(player.yaw), cos = Math.cos(player.yaw);
@@ -745,10 +757,11 @@ function loop() {
     bubbleV.copy(pet.group.position);
     bubbleV.y += 0.5;
     bubbleV.project(camera);
+    if (bubbleV.z > 1 || bubbleV.z < -1) { petBubble.classList.add('hidden'); return; }
     const sx = (bubbleV.x * 0.5 + 0.5) * innerWidth;
     const sy = (-bubbleV.y * 0.5 + 0.5) * innerHeight;
     petBubble.style.left = Math.min(innerWidth - 230, Math.max(8, sx - 110)) + 'px';
-    petBubble.style.top = Math.max(8, sy - 46) + 'px';
+    petBubble.style.top = Math.max(8, Math.min(innerHeight - 60, sy - 46)) + 'px';
   }
 
   raycast();

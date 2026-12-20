@@ -101,6 +101,7 @@ export function buildFreeLab(scene, world) {
   // ---------- 器材（可拾取）----------
   function register(item, pos) {
     item.mesh.position.copy(pos);
+    item.home = pos.clone();
     group.add(item.mesh);
     let body = null;
     if (!item.noBody) {
