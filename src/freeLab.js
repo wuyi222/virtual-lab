@@ -185,7 +185,7 @@ export function buildFreeLab(scene, world, offset) {
     const precip = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.08, 0.03, 18), std(0xffffff));
     precip.position.y = 0.03;
     f.add(bodyM, neck, liquid, precip);
-    register(makeContainer({ name: '锥形瓶', mesh: f, liquidMesh: liquid, precipMesh: precip, size: [0.1, 0.12, 0.1] }), new THREE.Vector3(-4.4 + i * 0.5, 0.62, 1.8));
+    register(makeContainer({ name: '锥形瓶', mesh: f, liquidMesh: liquid, precipMesh: precip, size: [0.1, 0.12, 0.1] }), new THREE.Vector3(-4.4 + i * 0.5, 0.62, 2.42));
   }
   // 量筒
   {
@@ -196,7 +196,7 @@ export function buildFreeLab(scene, world, offset) {
     const precip = new THREE.Mesh(new THREE.CylinderGeometry(0.029, 0.032, 0.03, 16), std(0xffffff));
     precip.position.y = -0.05;
     c.add(bodyM, liquid, precip);
-    register(makeContainer({ name: '量筒', mesh: c, liquidMesh: liquid, precipMesh: precip, size: [0.04, 0.09, 0.04] }), new THREE.Vector3(4.4, 0.62, 1.8));
+    register(makeContainer({ name: '量筒', mesh: c, liquidMesh: liquid, precipMesh: precip, size: [0.04, 0.09, 0.04] }), new THREE.Vector3(4.4, 0.62, 2.42));
   }
   // 圆底烧瓶
   {
@@ -222,7 +222,7 @@ export function buildFreeLab(scene, world, offset) {
     const precip = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.055, 0.015, 18), std(0xffffff));
     precip.position.y = -0.012;
     e.add(dish, liquid, precip);
-    register(makeContainer({ name: '蒸发皿', mesh: e, liquidMesh: liquid, precipMesh: precip, size: [0.09, 0.025, 0.09] }), new THREE.Vector3(5.4, 0.62, 1.8));
+    register(makeContainer({ name: '蒸发皿', mesh: e, liquidMesh: liquid, precipMesh: precip, size: [0.09, 0.025, 0.09] }), new THREE.Vector3(5.4, 0.62, 2.42));
   }
   // 集气瓶
   {
@@ -235,7 +235,7 @@ export function buildFreeLab(scene, world, offset) {
     const precip = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.03, 16), std(0xffffff));
     precip.position.y = -0.05;
     j.add(bodyM, capM, liquid, precip);
-    register(makeContainer({ name: '集气瓶', mesh: j, liquidMesh: liquid, precipMesh: precip, size: [0.06, 0.09, 0.06] }), new THREE.Vector3(5.2, 0.62, 1.75));
+    register(makeContainer({ name: '集气瓶', mesh: j, liquidMesh: liquid, precipMesh: precip, size: [0.06, 0.09, 0.06] }), new THREE.Vector3(5.2, 0.62, 2.42));
   }
 
   // ---------- 大型试剂柜 ×4（57 种药品带标签）----------
@@ -271,22 +271,41 @@ export function buildFreeLab(scene, world, offset) {
   }
 
   let idx = 0;
+  const shelfYs = [0.55, 1.15, 1.75];
   for (let ci = 0; ci < CAB_COUNT; ci++) {
     const cabX = cabinetXs[ci];
     const cab = new THREE.Group();
     cab.position.set(cabX, 0, 5.35);
     cab.rotation.y = Math.PI;  // 玻璃门朝向房间内
-    const cabBody = box(2.2, 2.3, 0.5, 0x8a6a3a, { roughness: 0.55 });
-    cabBody.position.y = 1.15;
-    const cabInner = box(1.98, 1.8, 0.42, 0x4a3a22);
-    cabInner.position.set(0, 1.25, -0.01);
-    const cabGlass = new THREE.Mesh(new THREE.PlaneGeometry(1.98, 1.82), new THREE.MeshPhysicalMaterial({ color: 0xd8e8f4, transparent: true, opacity: 0.15 }));
-    cabGlass.position.set(0, 1.25, 0.235);
-    // 下层柜门
-    const door = box(1.98, 0.35, 0.03, 0x7a5a30);
-    door.position.set(0, 0.17, 0.24);
-    cab.add(cabBody, cabInner, cabGlass, door);
-    // 3 排 × 6 列格子，摆满本柜份额
+    const wood = 0x8a6a3a;
+    // 空心框架：背板 + 顶底 + 侧板
+    const back = box(2.2, 2.3, 0.05, wood, { roughness: 0.55 });
+    back.position.set(0, 1.15, -0.23);
+    const topB = box(2.2, 0.06, 0.5, wood, { roughness: 0.55 });
+    topB.position.set(0, 2.27, 0);
+    const botB = box(2.2, 0.06, 0.5, wood, { roughness: 0.55 });
+    botB.position.set(0, 0.05, 0);
+    const sideL = box(0.06, 2.3, 0.5, wood, { roughness: 0.55 });
+    sideL.position.set(-1.08, 1.15, 0);
+    const sideR = box(0.06, 2.3, 0.5, wood, { roughness: 0.55 });
+    sideR.position.set(1.08, 1.15, 0);
+    cab.add(back, topB, botB, sideL, sideR);
+    // 3 块层板（带物理支撑）
+    for (const sy of shelfYs) {
+      const shelfB = box(2.08, 0.03, 0.46, 0x7a5a30, { roughness: 0.6 });
+      shelfB.position.set(0, sy, 0);
+      cab.add(shelfB);
+      world.addBody(new CANNON.Body({ mass: 0, shape: new CANNON.Box(new CANNON.Vec3(1.04, 0.015, 0.23)), position: new CANNON.Vec3(cabX + O.x, sy + O.y, 5.35 + O.z) }));
+    }
+    // 玻璃门 + 下部门
+    const cabGlass = new THREE.Mesh(new THREE.PlaneGeometry(2.06, 1.86), new THREE.MeshPhysicalMaterial({ color: 0xd8e8f4, transparent: true, opacity: 0.15 }));
+    cabGlass.position.set(0, 1.32, 0.245);
+    const door = box(2.06, 0.4, 0.03, wood, { roughness: 0.55 });
+    door.position.set(0, 0.26, 0.245);
+    const doorKnob = box(0.05, 0.14, 0.035, 0xcccccc, { metalness: 0.7 });
+    doorKnob.position.set(0.85, 0.26, 0.255);
+    cab.add(cabGlass, door, doorKnob);
+    // 3 排 × 6 列瓶子（房间组坐标、镜像摆放、标签朝房内）
     const ROWS = 3, COLS = 6;
     for (let slot = 0; slot < ROWS * COLS; slot++) {
       const globalIdx = idx++;
@@ -296,12 +315,15 @@ export function buildFreeLab(scene, world, offset) {
       const item = isSolid ? SOLIDS[key] : REAGENTS[key];
       const bottle = makeBottle(item, key, isSolid);
       const r = Math.floor(slot / COLS), c2 = slot % COLS;
-      const pos = new THREE.Vector3(-0.83 + c2 * 0.332, 0.42 + r * 0.6, 0.2);
-      register(bottle, new THREE.Vector3(cabX + pos.x, pos.y, 5.35 + pos.z));
+      const lx = -0.83 + c2 * 0.332;
+      const ly = shelfYs[r] + 0.085;
+      register(bottle, new THREE.Vector3(cabX - lx, ly, 5.2));
+      bottle.mesh.rotation.y = Math.PI;
+      if (bottle.body) bottle.body.quaternion.setFromEuler(0, Math.PI, 0);
     }
-    // 柜子铭牌
+    // 铭牌（朝房内）
     const cabLabel = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.24), new THREE.MeshBasicMaterial({ map: makeLabel('化学试剂柜', '#1a2a4a', '#ffffff') }));
-    cabLabel.position.set(0, 2.34, 0.255);
+    cabLabel.position.set(0, 2.4, 0.25);
     cab.add(cabLabel);
     group.add(cab);
     world.addBody(new CANNON.Body({ mass: 0, shape: new CANNON.Box(new CANNON.Vec3(1.1, 1.15, 0.25)), position: new CANNON.Vec3(cabX + O.x, 1.15 + O.y, 5.35 + O.z) }));

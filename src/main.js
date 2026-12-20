@@ -208,7 +208,7 @@ let hoverInteractive = null, hoverPickable = null;
 function raycast() {
   raycaster.setFromCamera(center, camera);
   hoverInteractive = null;
-  const curInts = (lab.interactivesByRoom[currentRoomId] || lab.interactives).map(i => i.mesh);
+  const curInts = (lab.interactivesByRoom[currentRoomId] || []).map(i => i.mesh);
   const ihits = raycaster.intersectObjects(curInts, true);
   for (const h of ihits) {
     let o = h.object;

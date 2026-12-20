@@ -104,7 +104,7 @@ function makeRoomBase(cx, cz, opts) {
     ws.position.set(x, y, z);
     g.add(ws);
   }
-  for (const [x, z, w, d] of wsPieces) {
+  for (const [x, y, z, w, d] of wsPieces) {
     const kb = new THREE.Mesh(new THREE.BoxGeometry(w, 0.1, d + 0.01), std(0x3a4358));
     kb.position.set(x, 1.16, z);
     g.add(kb);
