@@ -174,6 +174,11 @@ canvas.addEventListener('click', () => {
 document.addEventListener('pointerlockchange', () => { locked = (document.pointerLockElement === canvas); });
 document.addEventListener('mousemove', (e) => {
   if (!locked || !started) return;
+  if (rotating && held) {
+    held.mesh.rotation.y += e.movementX * 0.01;
+    held.mesh.rotation.x = Math.max(-1.2, Math.min(1.2, held.mesh.rotation.x + e.movementY * 0.008));
+    return;
+  }
   player.yaw -= e.movementX * 0.0022;
   player.pitch -= e.movementY * 0.0022;
   player.pitch = Math.max(-1.35, Math.min(1.35, player.pitch));
@@ -182,6 +187,10 @@ function isTyping() {
   const el = document.activeElement;
   return el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA');
 }
+let rotating = false;
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('mousedown', e => { if (e.button === 2 && held && started) rotating = true; });
+document.addEventListener('mouseup', e => { if (e.button === 2) rotating = false; });
 addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'KeyE' && !isTyping()) handleClick(); });
 addEventListener('keyup', e => { keys[e.code] = false; });
 
@@ -249,7 +258,7 @@ function raycast() {
       else if (held.isMatch && (hoverPickable.kind === 'solid' || hoverPickable.kind === 'container')) promptText.textContent = `用火柴点燃${hoverPickable.name}（点击/E）`;
       else if (hoverPickable.kind === 'container' && (held.kind === 'reagent' || held.kind === 'solid' || held.isLamp)) {
         promptText.textContent = held.isLamp ? `用酒精灯加热${hoverPickable.name}（点击/E）` : `将${held.name}加入${hoverPickable.name}（点击/E）`;
-      } else promptText.textContent = `放下 ${held.name}（点击/E，抛掷）`;
+      } else promptText.textContent = `放置 ${held.name}（点击/E）`;
     } else promptText.textContent = hoverPickable.kind === 'faucet' ? '水龙头 · 点击开水' : `拿起 ${hoverPickable.name}（点击 或 按 E）`;
   } else promptEl.classList.add('hidden');
 }
@@ -275,7 +284,7 @@ function pickUp(item) {
   held = item;
   heldLabel.textContent = '✋ ' + item.name;
   heldLabel.classList.remove('hidden');
-  showToast('拿起了 ' + item.name + '，对准容器按 E 可倒入/放入，对准空地按 E 放下');
+  showToast('拿起了 ' + item.name + '（右键拖动旋转角度 · 对准容器按 E 倒入/放入 · 对准空地按 E 放置）');
 }
 function dropHeld(withThrow) {
   const item = held;
@@ -287,13 +296,16 @@ function dropHeld(withThrow) {
     if (item.home) item.mesh.position.copy(item.home);
     item.mesh.rotation.set(0, 0, 0);
   } else {
-    const v = new THREE.Vector3(0, 0, 0);
+    const fwd = new THREE.Vector3();
+    camera.getWorldDirection(fwd);
     if (withThrow) {
-      const fwd = new THREE.Vector3();
-      camera.getWorldDirection(fwd);
-      v.set(fwd.x * 5.5, 1.8, fwd.z * 5.5);
+      freeLab.dropItem(item, new THREE.Vector3(fwd.x * 5.5, 1.8, fwd.z * 5.5));
+    } else {
+      // 轻放：放置在准星前方 1.3m 处
+      const place = new THREE.Vector3(player.pos.x + fwd.x * 1.3, 0.3, player.pos.z + fwd.z * 1.3);
+      item.mesh.position.copy(place);
+      freeLab.dropItem(item, new THREE.Vector3(0, 0, 0));
     }
-    freeLab.dropItem(item, v);
   }
 }
 function doPourOrDrop(target) {
@@ -321,7 +333,7 @@ function doPourOrDrop(target) {
     }
     return;
   }
-  if (target.kind !== 'container') { dropHeld(true); return; }
+  if (target.kind !== 'container') { dropHeld(false); return; }
   if (held.kind === 'reagent') {
     const r = freeLab.pour(target, held);
     showToast(r.text);
@@ -337,7 +349,7 @@ function doPourOrDrop(target) {
     showToast(r.text);
     held.lit = !held.lit;
   } else {
-    dropHeld(true);
+    dropHeld(false);
   }
 }
 
@@ -355,7 +367,7 @@ function handleClick() {
     else doPourOrDrop(hoverPickable);
     return;
   }
-  if (held) dropHeld(true);
+  if (held) dropHeld(false);
 }
 
 // ---------- 步骤引导 ----------

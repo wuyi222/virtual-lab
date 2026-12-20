@@ -375,10 +375,17 @@ export function buildFreeLab(scene, world, offset) {
   // ---------- 水槽 + 水龙头 ----------
   const sinkGroup = new THREE.Group();
   sinkGroup.position.set(1.1, 0.96, 2.9);
-  sinkGroup.add(box(0.52, 0.07, 0.42, 0x9aa4b4, { metalness: 0.5, roughness: 0.3 }));
-  const sinkHole = box(0.44, 0.09, 0.34, 0x232a38);
-  sinkHole.position.y = -0.015;
+  const sinkBasin = box(0.7, 0.08, 0.5, 0xeef2f6, { roughness: 0.35 });
+  const sinkHole = box(0.58, 0.1, 0.38, 0x2a3038, { roughness: 0.4 });
+  sinkHole.position.y = -0.02;
+  sinkGroup.add(sinkBasin);
   sinkGroup.add(sinkHole);
+  // 陶瓷边沿
+  for (const [bx, bz, bw, bd] of [[0, -0.26, 0.68, 0.05], [0, 0.26, 0.68, 0.05], [-0.34, 0, 0.05, 0.52], [0.34, 0, 0.05, 0.52]]) {
+    const rim = box(bw, 0.07, bd, 0xdce4ec, { roughness: 0.3 });
+    rim.position.set(bx, 0.02, bz);
+    sinkGroup.add(rim);
+  }
   const faucetBase = cyl(0.032, 0.042, 0.1, 0xb8bcc8, { metalness: 0.7, roughness: 0.3 });
   faucetBase.position.set(0, 0.11, -0.19);
   const faucetArm = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.02, 8, 16, Math.PI), std(0xb8bcc8, { metalness: 0.7, roughness: 0.3 }));
@@ -483,6 +490,7 @@ export function buildFreeLab(scene, world, offset) {
       item.body.position.set(mp.x + O.x, mp.y + O.y, mp.z + O.z);
       item.body.velocity.set(velocity.x, velocity.y, velocity.z);
       item.body.angularVelocity.setZero();
+      item.body.quaternion.copy(item.mesh.quaternion);
       item.body.type = CANNON.Body.DYNAMIC;
       item.body.wakeUp();
     },

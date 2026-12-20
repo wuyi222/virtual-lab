@@ -240,6 +240,22 @@ function makeWindow(g, wx, wz, rotY, tex) {
   g.add(lightPatch);
 }
 
+// 装饰水槽（实验台角落）
+function addDecoSink(g, x, y, z) {
+  const s = new THREE.Group();
+  s.position.set(x, y, z);
+  const basin = box(0.5, 0.06, 0.36, 0xe8ecf2, { roughness: 0.35 });
+  const hole = box(0.4, 0.07, 0.26, 0x2a3038);
+  hole.position.y = -0.012;
+  const tap = cyl(0.02, 0.024, 0.14, 0xb8bcc8, { metalness: 0.7 });
+  tap.position.set(0, 0.14, -0.15);
+  const arm = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.014, 8, 14, Math.PI), std(0xb8bcc8, { metalness: 0.7 }));
+  arm.rotation.x = -Math.PI / 2;
+  arm.position.set(0, 0.18, -0.08);
+  s.add(basin, hole, tap, arm);
+  g.add(s);
+}
+
 // ---------- 1. 电解室 ----------
 export function buildElectrolysisRoom() {
   const { g, hw } = makeRoomBase(-9, -9, { name: '氢电催化实验室', wallColor: 0x24304d, floorBase: '#7f8aa3', floorLine: '#4c566f', lampStyle: 'panel', accent: '#5aa8ff' });
@@ -270,6 +286,7 @@ export function buildElectrolysisRoom() {
   const extBody = cyl(0.085, 0.085, 0.5, 0xd03030, { roughness: 0.45 });
   extBody.position.set(hw - 0.5, 0.55, -hw + 0.6);
   g.add(extBody);
+  addDecoSink(g, 1.05, 1.0, -2.85);
 
   return { group: g, spawn: [0, 1.62, hw - 2.2, 0], colliders: [
     { minX: -hw + 0.35, maxX: hw - 0.35, minZ: -hw + 0.35, maxZ: -hw + 0.65 },
@@ -362,6 +379,7 @@ export function buildCircuitRoom() {
   cabLabel.position.set(hw - 0.95, 2.2, -2.5);
   cabLabel.rotation.y = -Math.PI / 2;
   g.add(cabLabel);
+  addDecoSink(g, 1.05, 1.0, -2.85);
 
   return { group: g, spawn: [0, 1.62, hw - 2.2, 0], colliders: [
     { minX: -hw + 0.35, maxX: hw - 0.35, minZ: -hw + 0.35, maxZ: -hw + 0.65 },
@@ -398,6 +416,7 @@ export function buildTitrationRoom() {
   const tile = box(0.6, 0.02, 0.5, 0xf5f5f0, { roughness: 0.7 });
   tile.position.set(1.5, 1.01, 1.2);
   g.add(tile);
+  addDecoSink(g, 1.05, 1.0, -2.85);
 
   return { group: g, spawn: [0, 1.62, hw - 2.2, 0], colliders: [
     { minX: -hw + 0.35, maxX: hw - 0.35, minZ: -hw + 0.35, maxZ: -hw + 0.65 },
