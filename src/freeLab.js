@@ -114,6 +114,7 @@ export function buildFreeLab(scene, world, offset) {
       });
       item.body.sleepSpeedLimit = 0.1;
       world.addBody(item.body);
+      item.body.sleep();
     }
     pickables.push(item);
     return item;
@@ -274,6 +275,7 @@ export function buildFreeLab(scene, world, offset) {
     const cabX = cabinetXs[ci];
     const cab = new THREE.Group();
     cab.position.set(cabX, 0, 5.35);
+    cab.rotation.y = Math.PI;  // 玻璃门朝向房间内
     const cabBody = box(2.2, 2.3, 0.5, 0x8a6a3a, { roughness: 0.55 });
     cabBody.position.y = 1.15;
     const cabInner = box(1.98, 1.8, 0.42, 0x4a3a22);
@@ -315,11 +317,11 @@ export function buildFreeLab(scene, world, offset) {
   world.addBody(rampBody);
   for (let i = 0; i < 2; i++) {
     const ball = new THREE.Mesh(new THREE.SphereGeometry(0.11, 20, 16), std(0xff7a4d, { roughness: 0.4 }));
-    register({ id: 'ball-' + i, name: '弹力球', kind: 'toy', mesh: ball, mass: 0.5, shape: new CANNON.Sphere(0.11), body: null, restitution: 0.8 }, new THREE.Vector3(-4.9 + i * 0.5, 0.8, -2.7));
+    register({ id: 'ball-' + i, name: '弹力球', kind: 'toy', mesh: ball, mass: 0.5, shape: new CANNON.Sphere(0.11), body: null, restitution: 0.8 }, new THREE.Vector3(-4.9 + i * 0.5, 0.12, -2.7));
   }
   for (let i = 0; i < 2; i++) {
     const cube = box(0.18, 0.18, 0.18, 0xc89a5a, { roughness: 0.8 });
-    register({ id: 'cube-' + i, name: '木块', kind: 'toy', mesh: cube, mass: 0.6, shape: new CANNON.Box(new CANNON.Vec3(0.09, 0.09, 0.09)), body: null, restitution: 0.3 }, new THREE.Vector3(-4.0 + i * 0.35, 0.6, -3.3));
+    register({ id: 'cube-' + i, name: '木块', kind: 'toy', mesh: cube, mass: 0.6, shape: new CANNON.Box(new CANNON.Vec3(0.09, 0.09, 0.09)), body: null, restitution: 0.3 }, new THREE.Vector3(-4.0 + i * 0.35, 0.1, -3.3));
   }
 
   // ---------- 水槽 + 水龙头 ----------
@@ -426,6 +428,14 @@ export function buildFreeLab(scene, world, offset) {
       c.hasWater = true; c.volume = 1;
       c.ions = []; c.acid = 0; c.base = 0; c.precip = null; c.colorRule = null; c.displace = null; c.solids = []; c.metals = []; c.mirror = false; c.ester = false;
       recolor(container);
+    },
+    dropItem(item, velocity) {
+      const mp = item.mesh.position;
+      item.body.position.set(mp.x + O.x, mp.y + O.y, mp.z + O.z);
+      item.body.velocity.set(velocity.x, velocity.y, velocity.z);
+      item.body.angularVelocity.setZero();
+      item.body.type = CANNON.Body.DYNAMIC;
+      item.body.wakeUp();
     },
     pour(container, reagentItem) {
       const r = applyPour(container.content, reagentItem.reagent);

@@ -275,17 +275,13 @@ function dropHeld(withThrow) {
     if (item.home) item.mesh.position.copy(item.home);
     item.mesh.rotation.set(0, 0, 0);
   } else {
-    const p = item.mesh.position;
-    item.body.position.set(p.x, p.y, p.z);
-    item.body.velocity.setZero();
-    item.body.angularVelocity.setZero();
+    const v = new THREE.Vector3(0, 0, 0);
     if (withThrow) {
       const fwd = new THREE.Vector3();
       camera.getWorldDirection(fwd);
-      item.body.velocity.set(fwd.x * 5.5, 1.8, fwd.z * 5.5);
+      v.set(fwd.x * 5.5, 1.8, fwd.z * 5.5);
     }
-    item.body.type = CANNON.Body.DYNAMIC;
-    item.body.wakeUp();
+    freeLab.dropItem(item, v);
   }
 }
 function doPourOrDrop(target) {
