@@ -39,15 +39,22 @@ canvas#scene { display:block; width:100%; height:100%; }
 #enter-btn:hover { filter:brightness(1.15); }
 
 /* 桌宠气泡 */
-#pet-bubble { position:fixed; max-width:220px; background:#fff; color:#1a2438; border-radius:14px; padding:9px 12px; font-size:12.5px; line-height:1.5; box-shadow:0 4px 16px rgba(0,0,0,.5); z-index:9; cursor:pointer; word-break:break-word; }
-#pet-bubble::after { content:''; position:absolute; left:50%; bottom:-8px; margin-left:-8px; border:8px solid transparent; border-top-color:#fff; border-bottom:0; }
+#pet2d { position:fixed; left:12px; top:60px; z-index:8; }
+#pet2d-canvas { display:block; cursor:pointer; filter:drop-shadow(0 4px 12px rgba(122,168,255,.45)); }
+#pet2d-bubble { position:absolute; left:116px; top:12px; max-width:230px; background:#fff; color:#1a2438; border-radius:14px; padding:9px 12px; font-size:12.5px; line-height:1.5; box-shadow:0 4px 16px rgba(0,0,0,.5); cursor:pointer; word-break:break-word; }
+#pet2d-bubble::after { content:''; position:absolute; left:-8px; top:18px; border:8px solid transparent; border-right-color:#fff; border-left:0; }
+
+/* 步骤引导 */
+.steps .step { padding:4px 10px; margin:3px 0; border-radius:6px; font-size:13px; }
+.steps .step.current { background:rgba(255,211,110,.12); border:1px dashed rgba(255,211,110,.6); color:#ffd36e; font-weight:600; }
+.steps .step.done { color:#7dffb0; }
 
 /* 提示条 */
 #toast { position:fixed; left:50%; bottom:96px; transform:translateX(-50%); background:rgba(8,12,22,.88); color:#fff; padding:9px 18px; border-radius:22px; font-size:13.5px; z-index:13; border:1px solid rgba(120,150,255,.45); max-width:70vw; text-align:center; }
 #held-label { position:fixed; left:16px; bottom:16px; background:rgba(8,12,22,.85); color:#ffd36e; padding:8px 14px; border-radius:20px; font-size:13px; z-index:13; border:1px solid rgba(255,211,110,.4); }
 
 /* 实验面板 */
-#panel { position:fixed; left:16px; top:64px; bottom:16px; width:360px; max-width:88vw; background:rgba(13,18,32,.94); border:1px solid rgba(120,150,255,.35); border-radius:14px; color:#e8edff; display:flex; flex-direction:column; z-index:10; backdrop-filter:blur(6px); }
+#panel { position:fixed; right:16px; top:64px; bottom:16px; width:360px; max-width:88vw; background:rgba(13,18,32,.94); border:1px solid rgba(120,150,255,.35); border-radius:14px; color:#e8edff; display:flex; flex-direction:column; z-index:10; backdrop-filter:blur(6px); }
 #panel-head { display:flex; justify-content:space-between; align-items:center; padding:12px 16px; border-bottom:1px solid rgba(255,255,255,.1); }
 #panel-title { font-weight:700; }
 #panel-close { background:none; border:none; color:#9aa7c7; font-size:16px; cursor:pointer; }
@@ -101,6 +108,7 @@ canvas#scene { display:block; width:100%; height:100%; }
 
 @media (max-width:640px) {
   #panel { left:6px; right:6px; width:auto; }
+  #pet2d { top:88px; }
   #chat { right:6px; }
   #zone-cards { grid-template-columns:repeat(2,1fr); }
   #zone-bar { display:flex; flex-wrap:wrap; justify-content:center; }

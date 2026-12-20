@@ -2,11 +2,19 @@
 import * as THREE from './vendor/three.module.js';
 
 export const labState = {
-  electrolysis: { running: false, voltage: 3, catalyst: 'graphite' },
-  circuit: { on: false, slider: 0.5 },          // slider 0..1 -> 变阻器 0..20Ω
-  titration: { volume: 0, done: false, mode: 'drop', streaming: false, shaking: 0 },
+  electrolysis: { running: false, voltage: 3, catalyst: 'graphite', steps: {} },
+  circuit: { on: false, slider: 0.5, steps: {} },          // slider 0..1 -> 变阻器 0..20Ω
+  titration: { volume: 0, done: false, mode: 'drop', streaming: false, shaking: 0, steps: {} },
   progress: { electrolysis: false, circuit: false, titration: false }
 };
+
+// 步骤引导：完成某步骤后广播事件
+export function completeStep(exp, key) {
+  const s = labState[exp] && labState[exp].steps;
+  if (!s || s[key]) return;
+  s[key] = true;
+  document.dispatchEvent(new CustomEvent('lab-step', { detail: { exp, key } }));
+}
 
 const CATALYSTS = { graphite: { label: '石墨', R: 6, factor: 1.0 }, nickel: { label: '镍', R: 3, factor: 2.2 }, platinum: { label: '铂', R: 1.5, factor: 3.5 } };
 
@@ -203,7 +211,6 @@ function buildElectrolysis(scene) {
       }
     }
   };
-  scene.add(group);
   return api;
 }
 
@@ -319,7 +326,6 @@ function buildCircuit(scene) {
       rheoSlider.position.x = THREE.MathUtils.mapLinear(s.slider, 0, 1, -0.22, 0.22);
     }
   };
-  scene.add(group);
   return api;
 }
 
@@ -437,7 +443,6 @@ function buildTitration(scene) {
     },
     addDrop
   };
-  scene.add(group);
   return api;
 }
 
@@ -447,6 +452,9 @@ export function buildLab(scene) {
   const cir = buildCircuit(scene);
   const titr = buildTitration(scene);
   const interactives = [...elec.interactives, ...cir.interactives, ...titr.interactives];
+  elec.group.position.set(0, 0, -2.5);
+  cir.group.position.set(0, 0, -2.5);
+  titr.group.position.set(0, 0, -2.5);
   return {
     interactives,
     groups: { electrolysis: elec.group, circuit: cir.group, titration: titr.group },
@@ -460,6 +468,9 @@ export function buildLab(scene) {
       labState.titration.streaming = false;
       labState.titration.shaking = 0;
       labState.progress = { electrolysis: false, circuit: false, titration: false };
+      labState.electrolysis.steps = {};
+      labState.circuit.steps = {};
+      labState.titration.steps = {};
     }
   };
 }

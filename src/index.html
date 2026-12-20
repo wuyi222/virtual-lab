@@ -50,18 +50,21 @@
       </button>
       <button class="zone-card" id="enter-free">
         <span class="zc-ico">🔬</span><span class="zc-name">自由实验室</span>
-        <span class="zc-desc">拿器材 · 配试剂 · 看反应</span>
+        <span class="zc-desc">接水 · 沉淀反应 · 抛球碰撞</span>
       </button>
     </div>
     <div id="overlay-helps">
       <p><b>W A S D</b> 移动　<b>鼠标</b> 环顾　<b>点击/E</b> 交互</p>
-      <p>点击右下角 <b>🤖 桌宠助教</b> 随时提问</p>
+      <p>左上角 <b>🤖 桌宠助教</b> 随时提问，顶部栏切换实验室</p>
     </div>
   </div>
 </div>
 
-<!-- 桌宠气泡 -->
-<div id="pet-bubble" class="hidden"><span id="pet-bubble-text"></span></div>
+<!-- 2D 桌宠挂件（左上角） -->
+<div id="pet2d">
+  <canvas id="pet2d-canvas" width="120" height="120" title="AI 实验助教"></canvas>
+  <div id="pet2d-bubble" class="hidden"><span id="pet2d-bubble-text"></span></div>
+</div>
 
 <!-- 提示条 -->
 <div id="toast" class="hidden"></div>
