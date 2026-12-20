@@ -93,7 +93,7 @@ scene.add(buildRoom());
 const lab = buildLab(scene);
 
 // ---------- 第一人称控制 ----------
-const player = { pos: new THREE.Vector3(0, 1.62, 3.2), yaw: Math.PI, pitch: 0, vx: 0, vz: 0 };
+const player = { pos: new THREE.Vector3(0, 1.62, 3.2), yaw: 0, pitch: 0, vx: 0, vz: 0 };
 const keys = {};
 const SPEED = 3.2;
 
@@ -184,8 +184,16 @@ let hoverInteractive = null;
 
 function raycast() {
   raycaster.setFromCamera(center, camera);
-  const hits = raycaster.intersectObjects(lab.interactives.map(i => i.mesh), false);
-  hoverInteractive = hits.length ? hits[0].object.userData.__interactive : null;
+  const hits = raycaster.intersectObjects(lab.interactives.map(i => i.mesh), true);
+  hoverInteractive = null;
+  for (const h of hits) {
+    let o = h.object;
+    while (o) {
+      if (o.userData && o.userData.__interactive) { hoverInteractive = o.userData.__interactive; break; }
+      o = o.parent;
+    }
+    if (hoverInteractive) break;
+  }
   if (hoverInteractive) {
     promptEl.classList.remove('hidden');
     promptText.textContent = hoverInteractive.hint + '（点击 或 按 E）';
@@ -219,6 +227,7 @@ function openPanel(id) {
   currentPanel = id;
   panelTitle.textContent = '🧪 ' + exp.name;
   panelEl.classList.remove('hidden');
+  document.exitPointerLock && document.exitPointerLock();
   buildPanelBody(id);
 }
 document.getElementById('panel-close').addEventListener('click', () => { panelEl.classList.add('hidden'); currentPanel = null; });
@@ -371,8 +380,8 @@ function move(dt) {
   const f = (keys['KeyW'] || keys['ArrowUp'] ? 1 : 0) - (keys['KeyS'] || keys['ArrowDown'] ? 1 : 0);
   const s = (keys['KeyD'] || keys['ArrowRight'] ? 1 : 0) - (keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0);
   const sin = Math.sin(player.yaw), cos = Math.cos(player.yaw);
-  let dx = (sin * f + cos * s) * SPEED * dt;
-  let dz = (cos * f - sin * s) * SPEED * dt;
+  let dx = (-sin * f + cos * s) * SPEED * dt;
+  let dz = (-cos * f - sin * s) * SPEED * dt;
   player.pos.x += dx; collide(player.pos);
   player.pos.z += dz; collide(player.pos);
   camera.position.copy(player.pos);

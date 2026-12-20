@@ -14,7 +14,10 @@ const QUICK = ['这个实验要注意什么？', '我现在做到哪一步了？
 
 export function initAssistant(ctx) {
   getContext = ctx.getContext;
-  assistantBtn.addEventListener('click', () => chatEl.classList.toggle('hidden'));
+  assistantBtn.addEventListener('click', () => {
+    chatEl.classList.toggle('hidden');
+    if (!chatEl.classList.contains('hidden')) document.exitPointerLock && document.exitPointerLock();
+  });
   chatClose.addEventListener('click', () => chatEl.classList.add('hidden'));
   chatSend.addEventListener('click', send);
   chatInput.addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
