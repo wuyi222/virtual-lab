@@ -109,14 +109,16 @@ export function buildFreeLab(scene, world, offset) {
 
   // 镊子（夹取固体）
   const tweezers = new THREE.Group();
-  tweezers.position.set(-0.5, 0.98, 2.55);
-  const tw1 = box(0.012, 0.02, 0.16, 0xb8bcc8, { metalness: 0.7 });
-  tw1.position.set(-0.012, 0, 0);
+  tweezers.position.set(0.45, 0.99, 2.45);
+  const twTray = box(0.3, 0.02, 0.1, 0x3a4358, { roughness: 0.5 });
+  twTray.position.y = -0.015;
+  const tw1 = box(0.016, 0.03, 0.24, 0xc8ccd8, { metalness: 0.7 });
+  tw1.position.set(-0.016, 0.015, 0);
   const tw2 = tw1.clone();
-  tw2.position.x = 0.012;
+  tw2.position.x = 0.016;
   const tipBall = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 8), std(0xd0d0d0, { roughness: 0.5 }));
   tipBall.visible = false;
-  tweezers.add(tw1, tw2, tipBall);
+  tweezers.add(twTray, tw1, tw2, tipBall);
   group.add(tweezers);
   pickables.push({ id: 'tweezers', name: '镊子', kind: 'tool', isTweezers: true, mesh: tweezers, body: null, noBody: true, heldSolid: null, tipBall });
 

@@ -116,7 +116,7 @@ function switchRoom(id) {
 }
 
 // ---------- 玩家 ----------
-const player = { pos: new THREE.Vector3(...roomDefs.electrolysis.spawn), yaw: 0, pitch: 0 };
+const player = { pos: new THREE.Vector3(...roomDefs.electrolysis.spawn), yaw: 0, pitch: 0, vy: 0, grounded: true };
 const keys = {};
 const SPEED = 3.4;
 const R = 0.35;
@@ -764,6 +764,17 @@ function move(dt) {
   const dz = (-cos * f - sin * s) * SPEED * dt;
   player.pos.x += dx; collide(player.pos);
   player.pos.z += dz; collide(player.pos);
+  // 蹲下 / 跳跃
+  const crouching = !!(keys['ShiftLeft'] || keys['ShiftRight']);
+  if (!player.grounded) {
+    player.vy -= 20 * dt;
+    player.pos.y += player.vy * dt;
+    if (player.pos.y <= 1.62) { player.pos.y = 1.62; player.vy = 0; player.grounded = true; }
+  } else {
+    const targetY = crouching ? 1.05 : 1.62;
+    player.pos.y += (targetY - player.pos.y) * Math.min(1, dt * 12);
+    if (keys['Space'] && !crouching) { player.vy = 6.8; player.grounded = false; }
+  }
   camera.position.copy(player.pos).add(roomOffset);
   camera.rotation.y = player.yaw;
   camera.rotation.x = player.pitch;
