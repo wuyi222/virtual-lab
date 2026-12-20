@@ -168,6 +168,14 @@ export function applySolid(content, solidKey) {
       freeMark(content);
       return { text, bubbles, flame };
     }
+    // 铜 + 硝酸 → 红棕色气体（NO₂）
+    if (s.metal === 'cu' && content.poured.includes('hno3')) {
+      content.ions.push('cu2+');
+      content.colorRule = { color: 0x4a8ad8, name: '溶液变蓝' };
+      text = '铜片溶解，产生红棕色气体（NO₂），溶液变蓝！';
+      freeMark(content);
+      return { text, bubbles, flame, gas: 'brown' };
+    }
     // 乙醇 + 钠 → 气体
     if (content.ions.includes('ethanol') && (s.metal === 'na' || s.metal === 'k')) {
       bubbles = 1;
@@ -263,9 +271,21 @@ export function applyHeat(content) {
     content.precip = { color: 0xc86030, name: '砖红色沉淀 Cu₂O' };
     return '加热后产生砖红色沉淀（Cu₂O）！';
   }
+  if (ions.includes('cu(oh)2') && content.solids.includes('glucose')) {
+    content.precip = { color: 0xc86030, name: '砖红色沉淀 Cu₂O' };
+    return '加热后产生砖红色沉淀（Cu₂O，葡萄糖被氧化）！';
+  }
   if (ions.includes('ethanol') && ions.includes('hac') && content.acid >= 2) {
     content.ester = true;
     return '加热后产生有香味的液体（乙酸乙酯生成）！';
+  }
+  if (ions.includes('so42-') && content.acid >= 2 && content.metals.includes('cu')) {
+    content.ions.push('cu2+');
+    content.colorRule = { color: 0x4a8ad8, name: '溶液变蓝' };
+    return '铜与浓硫酸加热反应：铜片溶解、溶液变蓝，产生的气体能使品红溶液褪色！';
+  }
+  if (content.poured.includes('nahco3')) {
+    return '加热后产生大量气泡（NaHCO₃ 受热分解产生 CO₂）！';
   }
   return null;
 }

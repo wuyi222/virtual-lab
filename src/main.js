@@ -19,6 +19,10 @@ const canvas = document.getElementById('scene');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0b0e18);
 scene.fog = new THREE.Fog(0x0b0e18, 14, 40);
@@ -31,9 +35,19 @@ composer.addPass(bloomPass);
 
 // ---------- 全局灯光 ----------
 scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x181c26, 0.85));
-const dir = new THREE.DirectionalLight(0xfff2dd, 1.0);
-dir.position.set(8, 16, 6);
+const dir = new THREE.DirectionalLight(0xfff2dd, 1.7);
+dir.position.set(-3, 16, -3);
+dir.castShadow = true;
+dir.shadow.mapSize.set(2048, 2048);
+dir.shadow.camera.near = 2;
+dir.shadow.camera.far = 60;
+dir.shadow.camera.left = -14;
+dir.shadow.camera.right = 14;
+dir.shadow.camera.top = 14;
+dir.shadow.camera.bottom = -14;
+dir.shadow.bias = -0.0004;
 scene.add(dir);
+scene.add(dir.target);
 
 // ---------- 物理世界 ----------
 const world = new CANNON.World({ gravity: new CANNON.Vec3(0, -9.82, 0) });
@@ -65,6 +79,10 @@ roomDefs.free.group.add(freeLab.group);
 for (const p of freeLab.pickables) {
   p.mesh.traverse(o => { o.userData.__pickable = p; });
 }
+// 全场景阴影
+scene.traverse(o => {
+  if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; }
+});
 
 // ---------- 房间切换 ----------
 let currentRoomId = 'electrolysis';
@@ -85,6 +103,8 @@ function switchRoom(id) {
     player.yaw = 0; player.pitch = 0;
   }
   roomOffset.copy(roomDefs[id].group.position);
+  dir.position.set(roomOffset.x + 5, 15, roomOffset.z + 3);
+  dir.target.position.set(roomOffset.x, 0, roomOffset.z);
   panelEl.classList.add('hidden');
   currentPanel = null;
   if (id !== 'free') openPanel(id);

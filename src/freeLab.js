@@ -30,6 +30,7 @@ export function buildFreeLab(scene, world, offset) {
   const pickables = [];
   const bubblePool = [];
   const flamePool = [];
+  const gasPool = [];
   const O = new THREE.Vector3(offset.x, offset.y, offset.z);
 
   // ---------- 自由室物理墙 ----------
@@ -363,8 +364,15 @@ export function buildFreeLab(scene, world, offset) {
     group.add(s);
     flamePool.push(s);
   }
+  for (let i = 0; i < 24; i++) {
+    const s = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 6), new THREE.MeshBasicMaterial({ color: 0x8a4a20, transparent: true, opacity: 0.65 }));
+    s.visible = false;
+    group.add(s);
+    gasPool.push(s);
+  }
   const activeBubbles = new Map();
   const activeFlames = new Map();
+  const activeGas = new Map();
   const flameLights = new Map(); // item -> PointLight
 
   function emitBubbles(container, rate, life) {
@@ -428,6 +436,7 @@ export function buildFreeLab(scene, world, offset) {
     dropSolid(container, solidItem) {
       const r = applySolid(container.content, solidItem.solidType);
       if (r.flame) container.content.flaming = 4;
+      if (r.gas) container.content.gassing = 4;
       solidItem.mesh.visible = false;
       solidItem.hidden = true;
       recolor(container);
@@ -529,6 +538,31 @@ export function buildFreeLab(scene, world, offset) {
         st.life -= dt;
         s.position.y += st.vy * dt;
         if (st.life <= 0) { s.visible = false; activeBubbles.delete(s); }
+      }
+      // 棕烟（NO₂）
+      for (const p of pickables) {
+        if (p.kind !== 'container' || !p.content.gassing) continue;
+        const c = p.content;
+        c.gassing -= dt;
+        if (Math.random() < 0.5) {
+          const s = gasPool.find(x => !x.visible);
+          if (s) {
+            s.visible = true;
+            s.position.copy(p.mesh.position);
+            s.position.x += (Math.random() - 0.5) * 0.08;
+            s.position.y += 0.14;
+            s.position.z += (Math.random() - 0.5) * 0.08;
+            activeGas.set(s, { vy: 0.28 + Math.random() * 0.2, vx: (Math.random() - 0.5) * 0.25, life: 2.2 });
+          }
+        }
+      }
+      for (const [s, st] of activeGas) {
+        st.life -= dt;
+        s.position.y += st.vy * dt;
+        s.position.x += st.vx * dt;
+        s.scale.multiplyScalar(1 + dt * 0.6);
+        s.material.opacity = Math.max(0.1, st.life / 2.2 * 0.65);
+        if (st.life <= 0) { s.visible = false; s.scale.setScalar(1); activeGas.delete(s); }
       }
     }
   };
