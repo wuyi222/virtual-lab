@@ -271,7 +271,7 @@ export function buildElectrolysisRoom() {
   extBody.position.set(hw - 0.5, 0.55, -hw + 0.6);
   g.add(extBody);
 
-  return { group: g, spawn: [0, 1.62, hw - 2.2], colliders: [
+  return { group: g, spawn: [0, 1.62, hw - 2.2, 0], colliders: [
     { minX: -hw + 0.35, maxX: hw - 0.35, minZ: -hw + 0.35, maxZ: -hw + 0.65 },
     { minX: -hw + 0.35, maxX: hw - 0.35, minZ: hw - 0.65, maxZ: hw - 0.35 },
     { minX: -hw + 0.35, maxX: -hw + 0.65, minZ: -hw + 0.35, maxZ: hw - 0.35 },
@@ -320,7 +320,7 @@ export function buildCircuitRoom() {
   cabLabel.position.set(hw - 1.0, 1.6, -2.24);
   g.add(cabLabel);
 
-  return { group: g, spawn: [0, 1.62, hw - 2.2], colliders: [
+  return { group: g, spawn: [0, 1.62, hw - 2.2, 0], colliders: [
     { minX: -hw + 0.35, maxX: hw - 0.35, minZ: -hw + 0.35, maxZ: -hw + 0.65 },
     { minX: -hw + 0.35, maxX: hw - 0.35, minZ: hw - 0.65, maxZ: hw - 0.35 },
     { minX: -hw + 0.35, maxX: -hw + 0.65, minZ: -hw + 0.35, maxZ: hw - 0.35 },
@@ -356,7 +356,7 @@ export function buildTitrationRoom() {
   tile.position.set(1.5, 1.01, 1.2);
   g.add(tile);
 
-  return { group: g, spawn: [0, 1.62, hw - 2.2], colliders: [
+  return { group: g, spawn: [0, 1.62, hw - 2.2, 0], colliders: [
     { minX: -hw + 0.35, maxX: hw - 0.35, minZ: -hw + 0.35, maxZ: -hw + 0.65 },
     { minX: -hw + 0.35, maxX: hw - 0.35, minZ: hw - 0.65, maxZ: hw - 0.35 },
     { minX: -hw + 0.35, maxX: -hw + 0.65, minZ: -hw + 0.35, maxZ: hw - 0.35 },
@@ -382,7 +382,7 @@ export function buildFreeRoom() {
   waste.position.set(hw - 0.6, 0.225, -hw + 0.8);
   g.add(waste);
 
-  return { group: g, spawn: [0, 1.62, hw - 2.2], colliders: [
+  return { group: g, spawn: [0, 1.62, -2.2, Math.PI], colliders: [
     { minX: -hw + 0.35, maxX: hw - 0.35, minZ: -hw + 0.35, maxZ: -hw + 0.65 },
     { minX: -hw + 0.35, maxX: hw - 0.35, minZ: hw - 0.65, maxZ: hw - 0.35 },
     { minX: -hw + 0.35, maxX: -hw + 0.65, minZ: -hw + 0.35, maxZ: hw - 0.35 },

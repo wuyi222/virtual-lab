@@ -100,7 +100,7 @@ function switchRoom(id) {
     colliders = roomDefs[id].colliders;
     const s = roomDefs[id].spawn;
     player.pos.set(s[0], s[1], s[2]);
-    player.yaw = 0; player.pitch = 0;
+    player.yaw = s[3] ?? 0; player.pitch = 0;
   }
   roomOffset.copy(roomDefs[id].group.position);
   dir.position.set(roomOffset.x + 5, 15, roomOffset.z + 3);
