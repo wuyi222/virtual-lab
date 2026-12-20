@@ -10,30 +10,62 @@
 <canvas id="scene"></canvas>
 <div id="crosshair"></div>
 
-<!-- 顶部 -->
+<!-- 顶部 HUD -->
 <div id="hud-top">
-  <div id="title">🧪 第一人称虚拟实验室 <span id="subtitle">氢电催化 · 基础电路 · 酸碱滴定</span></div>
+  <div id="title">🧪 第一人称虚拟实验室 <span id="subtitle">氢电催化 · 基础电路 · 酸碱滴定 · 自由实验室</span></div>
+  <div id="zone-bar">
+    <button class="zone-btn" id="zone-electrolysis">🔋 氢电催化</button>
+    <button class="zone-btn" id="zone-circuit">💡 基础电路</button>
+    <button class="zone-btn" id="zone-titration">🧴 酸碱滴定</button>
+    <button class="zone-btn" id="zone-free">🔬 自由实验室</button>
+    <button class="zone-btn" id="zone-knowledge">📚 知识库</button>
+    <button class="zone-btn" id="zone-freehelp">🔎 沙盒指南</button>
+  </div>
   <div id="progress-box">
     <span id="progress-label">实验进度</span>
-    <span id="progress-dots"><i data-exp="electrolysis" title="氢电催化">🔋</i><i data-exp="circuit" title="基础电路">💡</i><i data-exp="titration" title="酸碱滴定">🧴</i></span>
+    <span id="progress-dots"><i data-exp="electrolysis" title="氢电催化">🔋</i><i data-exp="circuit" title="基础电路">💡</i><i data-exp="titration" title="酸碱滴定">🧴</i><i data-exp="free" title="自由实验室">🔬</i></span>
   </div>
 </div>
 
 <!-- 准星提示 -->
 <div id="prompt" class="hidden"><span id="prompt-text"></span></div>
 
-<!-- 开始遮罩 -->
+<!-- 开始遮罩：选择实验 -->
 <div id="overlay">
   <div id="overlay-card">
     <h1>🧪 第一人称虚拟实验室</h1>
-    <p class="tagline">三个实验台 · 动手做实验 · AI 助教随时答疑</p>
-    <div id="overlay-helps">
-      <p><b>W A S D</b> 移动　<b>鼠标</b> 环顾　<b>点击实验台/设备</b> 交互</p>
-      <p>右下角 <b>🤖 AI 助教</b> 可随时提问</p>
+    <p class="tagline">选一个实验，走进实验室动手做 · AI 助教随时答疑</p>
+    <div id="zone-cards">
+      <button class="zone-card" id="enter-electrolysis">
+        <span class="zc-ico">🔋</span><span class="zc-name">氢电催化实验</span>
+        <span class="zc-desc">换催化剂 · 调电压 · 看气泡</span>
+      </button>
+      <button class="zone-card" id="enter-circuit">
+        <span class="zc-ico">💡</span><span class="zc-name">基础电路实验</span>
+        <span class="zc-desc">闭合开关 · 调滑片 · 看表针</span>
+      </button>
+      <button class="zone-card" id="enter-titration">
+        <span class="zc-ico">🧴</span><span class="zc-name">酸碱滴定实验</span>
+        <span class="zc-desc">滴加溶液 · 观察变色 · 判终点</span>
+      </button>
+      <button class="zone-card" id="enter-free">
+        <span class="zc-ico">🔬</span><span class="zc-name">自由实验室</span>
+        <span class="zc-desc">拿器材 · 配试剂 · 看反应</span>
+      </button>
     </div>
-    <button id="enter-btn">进入实验室</button>
+    <div id="overlay-helps">
+      <p><b>W A S D</b> 移动　<b>鼠标</b> 环顾　<b>点击/E</b> 交互</p>
+      <p>点击右下角 <b>🤖 桌宠助教</b> 随时提问</p>
+    </div>
   </div>
 </div>
+
+<!-- 桌宠气泡 -->
+<div id="pet-bubble" class="hidden"><span id="pet-bubble-text"></span></div>
+
+<!-- 提示条 -->
+<div id="toast" class="hidden"></div>
+<div id="held-label" class="hidden"></div>
 
 <!-- 实验面板 -->
 <div id="panel" class="hidden">
@@ -61,7 +93,7 @@
 
 <div id="loading" class="hidden">加载中…</div>
 <script>
-// 调试钩子：把 JS 错误上报到后端日志（比赛调试用）
+// 调试钩子：把 JS 错误上报到后端日志
 window.addEventListener('error', function (e) {
   try { fetch('/api/log', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'error', msg: (e.message || 'unknown') + ' @ ' + (e.filename || '') + ':' + (e.lineno || '') }) }); } catch (_) {}
 });

@@ -8,12 +8,14 @@ const assistantBtn = document.getElementById('assistant-btn');
 const chatClose = document.getElementById('chat-close');
 
 let getContext = () => ({});
+let onReplyCb = null;
 let history = [];
 
 const QUICK = ['这个实验要注意什么？', '我现在做到哪一步了？', '实验原理是什么？', '我做得对吗？'];
 
 export function initAssistant(ctx) {
   getContext = ctx.getContext;
+  onReplyCb = ctx.onReply || null;
   assistantBtn.addEventListener('click', () => {
     chatEl.classList.toggle('hidden');
     if (!chatEl.classList.contains('hidden')) document.exitPointerLock && document.exitPointerLock();
@@ -67,16 +69,19 @@ function send() {
     if (data.reply) {
       addMsg('bot', data.reply, data.trace && data.trace.length ? data.trace : null);
       history.push({ role: 'assistant', content: data.reply });
+      if (onReplyCb) onReplyCb(data.reply);
     } else {
       const local = localAnswer(q, ctx);
       addMsg('bot', local, null);
       history.push({ role: 'assistant', content: local });
+      if (onReplyCb) onReplyCb(local);
     }
   }).catch(() => {
     thinking.remove();
     const local = localAnswer(q, ctx);
     addMsg('bot', local, null);
     history.push({ role: 'assistant', content: local });
+    if (onReplyCb) onReplyCb(local);
   });
 }
 

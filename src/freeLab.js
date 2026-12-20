@@ -1,0 +1,378 @@
+// 自由实验室（沙盒）：器材架 + 试剂架 + 物理角，拿起/放下/抛掷 + 高中化学反应规则
+import * as THREE from './vendor/three.module.js';
+import * as CANNON from './vendor/cannon-es.js';
+
+export const freeState = { done: false };
+
+const REAGENTS = {
+  hcl:     { name: '稀盐酸 HCl', color: 0xd8e6f0, acid: 1 },
+  naoh:    { name: '氢氧化钠 NaOH', color: 0xd8e6f0, base: 1 },
+  litmus:  { name: '石蕊试液', color: 0x9a7fd0 },
+  phenol:  { name: '酚酞试液', color: 0xf4f4f4 },
+  water:   { name: '蒸馏水', color: 0xcfe8ff },
+  limewater: { name: '石灰水', color: 0xeef2f7 }
+};
+const SOLIDS = {
+  zn:      { name: '锌粒 Zn', color: 0xb8c4cc },
+  mg:      { name: '镁条 Mg', color: 0xd8d8d8 },
+  marble:  { name: '大理石 CaCO₃', color: 0xe8e2d4 }
+};
+
+function std(color, opts = {}) {
+  return new THREE.MeshStandardMaterial({ color, roughness: opts.roughness ?? 0.6, metalness: opts.metalness ?? 0.05, transparent: opts.transparent ?? false, opacity: opts.opacity ?? 1 });
+}
+function glassMat() { return new THREE.MeshPhysicalMaterial({ color: 0xdfeef8, transparent: true, opacity: 0.25, roughness: 0.06 }); }
+function box(w, h, d, color, opts) { return new THREE.Mesh(new THREE.BoxGeometry(w, h, d), std(color, opts)); }
+function cyl(rt, rb, h, color, opts) { return new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, 18), std(color, opts)); }
+
+function makeLabel(text, bg = '#ffffff', fg = '#1a2a4a') {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 64;
+  const g = c.getContext('2d');
+  g.fillStyle = bg; g.fillRect(0, 0, 128, 64);
+  g.strokeStyle = '#333'; g.lineWidth = 2; g.strokeRect(2, 2, 124, 60);
+  g.fillStyle = fg; g.font = 'bold 24px sans-serif'; g.textAlign = 'center';
+  g.fillText(text, 64, 41);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+export function buildFreeLab(scene, world) {
+  const group = new THREE.Group();
+  scene.add(group);
+  const pickables = [];      // { id, name, kind, mesh, body, ... }
+  const bubbles = [];        // 气泡粒子
+  const bubblePool = [];
+
+  // ---------- 静态几何：大实验桌 ----------
+  const table = new THREE.Group();
+  table.position.set(0, 0, 2);
+  const tableTop = box(3.0, 0.08, 1.4, 0xcfd6e0, { roughness: 0.5 });
+  tableTop.position.y = 0.96;
+  table.add(tableTop);
+  for (const [lx, lz] of [[-1.4, -0.6], [1.4, -0.6], [-1.4, 0.6], [1.4, 0.6]]) {
+    const leg = box(0.1, 0.96, 0.1, 0x6a7280, { metalness: 0.4 });
+    leg.position.set(lx, 0.48, lz);
+    table.add(leg);
+  }
+  group.add(table);
+  const tableBody = new CANNON.Body({ mass: 0, shape: new CANNON.Box(new CANNON.Vec3(1.5, 0.04, 0.7)), position: new CANNON.Vec3(0, 0.96, 2) });
+  world.addBody(tableBody);
+
+  // 加热位：酒精灯 + 铁架台（固定）
+  const lampPos = new THREE.Vector3(-1.1, 0.96, 2.3);
+  const standLamp = new THREE.Group();
+  standLamp.position.copy(lampPos);
+  const lampBase = cyl(0.09, 0.1, 0.08, 0x8a5a2a, { roughness: 0.7 });
+  lampBase.position.y = 0.04;
+  const lampBody = cyl(0.06, 0.075, 0.09, 0xb8863c, { roughness: 0.6 });
+  lampBody.position.y = 0.12;
+  const lampNeck = cyl(0.015, 0.02, 0.04, 0x777777, { metalness: 0.6 });
+  lampNeck.position.y = 0.19;
+  const wick = cyl(0.008, 0.008, 0.05, 0xf0e0b0);
+  wick.position.y = 0.23;
+  const flame = new THREE.Mesh(new THREE.SphereGeometry(0.025, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffa028 }));
+  flame.position.y = 0.27;
+  flame.visible = false;
+  const flameLight = new THREE.PointLight(0xffa050, 0, 2.5, 2);
+  flameLight.position.set(0, 0.3, 0);
+  standLamp.add(lampBase, lampBody, lampNeck, wick, flame, flameLight);
+  group.add(standLamp);
+  pickables.push({ id: 'alcohol-lamp', name: '酒精灯', kind: 'tool', mesh: standLamp, body: null, noBody: true, isLamp: true, flame, flameLight, lit: false });
+
+  // ---------- 器材架（左侧）----------
+  const rack = new THREE.Group();
+  rack.position.set(-5.5, 0, 2);
+  for (let i = 0; i < 4; i++) {
+    const post = box(0.06, 2.0, 0.06, 0x7a6a50, { roughness: 0.7 });
+    post.position.set(-0.75 + i * 0.5, 1.0, 0);
+    rack.add(post);
+  }
+  for (let s = 0; s < 3; s++) {
+    const shelf = box(1.66, 0.03, 0.5, 0x8a7a5c, { roughness: 0.7 });
+    shelf.position.y = 0.55 + s * 0.6;
+    rack.add(shelf);
+  }
+  group.add(rack);
+  for (let s = 0; s < 3; s++) {
+    const sb = new CANNON.Body({ mass: 0, shape: new CANNON.Box(new CANNON.Vec3(0.83, 0.015, 0.25)), position: new CANNON.Vec3(-5.5, 0.55 + s * 0.6, 2) });
+    world.addBody(sb);
+  }
+
+  // ---------- 器材（可拾取）----------
+  function register(item, pos) {
+    item.mesh.position.copy(pos);
+    group.add(item.mesh);
+    let body = null;
+    if (!item.noBody) {
+      const shape = item.shape;
+      body = new CANNON.Body({ mass: item.mass ?? 0.4, shape, position: new CANNON.Vec3(pos.x, pos.y, pos.z), material: new CANNON.Material() });
+      body.sleepSpeedLimit = 0.1;
+      world.addBody(body);
+      item.body = body;
+      item.__three = item.mesh;
+    }
+    pickables.push(item);
+    return item;
+  }
+
+  function makeContainer({ name, mesh, liquidMesh, size }) {
+    const item = { id: 'c' + Math.random().toString(36).slice(2, 6), name, kind: 'container', mesh, liquidMesh, mass: 0.35, shape: new CANNON.Box(new CANNON.Vec3(size[0], size[1], size[2])), body: null,
+      content: { acid: 0, base: 0, indicator: null, solids: [], color: 0xcfe8ff, volume: 0.5, heating: 0 } };
+    liquidMesh.material = std(item.content.color, { transparent: true, opacity: 0.85, roughness: 0.15 });
+    return item;
+  }
+
+  // 试管 ×2（试管架上）
+  for (let i = 0; i < 2; i++) {
+    const t = new THREE.Group();
+    const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.24, 14, 1, true), glassMat());
+    const liquid = new THREE.Mesh(new THREE.CylinderGeometry(0.021, 0.021, 0.08, 14), std(0xcfe8ff, { transparent: true, opacity: 0.85 }));
+    liquid.position.y = -0.07;
+    t.add(tube, liquid);
+    register(makeContainer({ name: '试管', mesh: t, liquidMesh: liquid, size: [0.03, 0.12, 0.03] }), new THREE.Vector3(-5.75 + i * 0.14, 0.62, 2.06));
+  }
+  // 烧杯 ×2
+  for (let i = 0; i < 2; i++) {
+    const b = new THREE.Group();
+    const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.08, 0.16, 20, 1, true), glassMat());
+    const liquid = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.068, 0.07, 20), std(0xcfe8ff, { transparent: true, opacity: 0.85 }));
+    liquid.position.y = -0.02;
+    b.add(glass, liquid);
+    register(makeContainer({ name: '烧杯', mesh: b, liquidMesh: liquid, size: [0.09, 0.08, 0.09] }), new THREE.Vector3(-4.95 + i * 0.24, 0.62, 2.06));
+  }
+  // 锥形瓶
+  {
+    const f = new THREE.Group();
+    const bodyM = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 0.15, 18), glassMat());
+    bodyM.position.y = 0.07;
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.03, 0.07, 12, 1, true), glassMat());
+    neck.position.y = 0.17;
+    const liquid = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.085, 0.06, 18), std(0xcfe8ff, { transparent: true, opacity: 0.85 }));
+    liquid.position.y = 0.05;
+    f.add(bodyM, neck, liquid);
+    register(makeContainer({ name: '锥形瓶', mesh: f, liquidMesh: liquid, size: [0.1, 0.12, 0.1] }), new THREE.Vector3(-5.3, 0.62, 1.82));
+  }
+  // 量筒
+  {
+    const c = new THREE.Group();
+    const bodyM = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 0.18, 16, 1, true), glassMat());
+    const liquid = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.033, 0.08, 16), std(0xcfe8ff, { transparent: true, opacity: 0.85 }));
+    liquid.position.y = -0.03;
+    c.add(bodyM, liquid);
+    register(makeContainer({ name: '量筒', mesh: c, liquidMesh: liquid, size: [0.04, 0.09, 0.04] }), new THREE.Vector3(-4.7, 0.62, 1.82));
+  }
+
+  // ---------- 试剂架（右侧）----------
+  const rack2 = new THREE.Group();
+  rack2.position.set(5.5, 0, 2);
+  for (let i = 0; i < 4; i++) {
+    const post = box(0.06, 2.0, 0.06, 0x7a6a50);
+    post.position.set(-0.75 + i * 0.5, 1.0, 0);
+    rack2.add(post);
+  }
+  for (let s = 0; s < 3; s++) {
+    const shelf = box(1.66, 0.03, 0.5, 0x8a7a5c);
+    shelf.position.y = 0.55 + s * 0.6;
+    rack2.add(shelf);
+  }
+  group.add(rack2);
+  for (let s = 0; s < 3; s++) {
+    const sb = new CANNON.Body({ mass: 0, shape: new CANNON.Box(new CANNON.Vec3(0.83, 0.015, 0.25)), position: new CANNON.Vec3(5.5, 0.55 + s * 0.6, 2) });
+    world.addBody(sb);
+  }
+
+  // 试剂瓶（液体试剂）
+  function makeReagentBottle(reagentKey) {
+    const r = REAGENTS[reagentKey];
+    const b = new THREE.Group();
+    const bodyM = cyl(0.05, 0.05, 0.13, 0xf2f2f2, { roughness: 0.4 });
+    bodyM.position.y = 0.065;
+    const neck = cyl(0.022, 0.022, 0.05, 0xf2f2f2);
+    neck.position.y = 0.15;
+    const cap = cyl(0.025, 0.025, 0.025, 0x2a4a8a);
+    cap.position.y = 0.18;
+    const liquid = cyl(0.042, 0.042, 0.1, r.color, { transparent: true, opacity: 0.9, roughness: 0.15 });
+    liquid.position.y = 0.06;
+    const label = new THREE.Mesh(new THREE.PlaneGeometry(0.09, 0.05), new THREE.MeshBasicMaterial({ map: makeLabel(r.name.split(' ')[0]) }));
+    label.position.set(0, 0.06, 0.051);
+    b.add(bodyM, neck, cap, liquid, label);
+    const item = { id: 'r-' + reagentKey, name: r.name, kind: 'reagent', reagent: reagentKey, mesh: b, mass: 0.4, shape: new CANNON.Box(new CANNON.Vec3(0.05, 0.1, 0.05)), body: null };
+    register(item, new THREE.Vector3(5.2, 0.62, 2.1));
+    return item;
+  }
+  const bottleOrder = ['hcl', 'naoh', 'litmus', 'phenol', 'water', 'limewater'];
+  bottleOrder.forEach((rk, i) => {
+    const item = makeReagentBottle(rk);
+    item.mesh.position.set(5.0 + (i % 3) * 0.28, 0.62, 2.1 - Math.floor(i / 3) * 0.3);
+    item.body.position.set(item.mesh.position.x, item.mesh.position.y, item.mesh.position.z);
+  });
+
+  // 固体瓶
+  function makeSolidJar(solidKey) {
+    const s = SOLIDS[solidKey];
+    const b = new THREE.Group();
+    const bodyM = cyl(0.05, 0.05, 0.11, 0xf2f2f2);
+    bodyM.position.y = 0.055;
+    const cap = cyl(0.052, 0.052, 0.03, 0x8a5a2a);
+    cap.position.y = 0.13;
+    const solidM = cyl(0.043, 0.043, 0.08, s.color, { roughness: 0.6 });
+    solidM.position.y = 0.05;
+    const label = new THREE.Mesh(new THREE.PlaneGeometry(0.09, 0.05), new THREE.MeshBasicMaterial({ map: makeLabel(s.name.split(' ')[0], '#fff3d0', '#6a4a10') }));
+    label.position.set(0, 0.05, 0.051);
+    b.add(bodyM, cap, solidM, label);
+    const item = { id: 's-' + solidKey, name: s.name, kind: 'solid', solidType: solidKey, mesh: b, mass: 0.5, shape: new CANNON.Box(new CANNON.Vec3(0.05, 0.09, 0.05)), body: null };
+    register(item, new THREE.Vector3(5.9, 0.62, 2.0));
+    return item;
+  }
+  ['zn', 'mg', 'marble'].forEach((sk, i) => {
+    const item = makeSolidJar(sk);
+    item.mesh.position.set(5.9, 0.62 + (i % 3) * 0.18, 1.72 + Math.floor(i / 3) * 0.28);
+    item.body.position.set(item.mesh.position.x, item.mesh.position.y, item.mesh.position.z);
+  });
+
+  // ---------- 物理角：球 + 木块 + 斜面 ----------
+  const physGroup = new THREE.Group();
+  physGroup.position.set(-5.5, 0, -4);
+  group.add(physGroup);
+  // 斜面（静态）
+  const ramp = box(1.0, 0.03, 0.7, 0x9a8a70, { roughness: 0.7 });
+  ramp.position.set(0, 0.35, 0);
+  ramp.rotation.z = -0.35;
+  physGroup.add(ramp);
+  const rampBody = new CANNON.Body({ mass: 0, shape: new CANNON.Box(new CANNON.Vec3(0.5, 0.015, 0.35)), position: new CANNON.Vec3(-5.5, 0.35, -4) });
+  rampBody.quaternion.setFromEuler(0, 0, -0.35);
+  world.addBody(rampBody);
+  // 球 ×2
+  for (let i = 0; i < 2; i++) {
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.11, 20, 16), std(0xff7a4d, { roughness: 0.4 }));
+    const item = { id: 'ball-' + i, name: '弹力球', kind: 'toy', mesh: ball, mass: 0.5, shape: new CANNON.Sphere(0.11), body: null, restitution: 0.8 };
+    register(item, new THREE.Vector3(-5.8 + i * 0.5, 0.8, -3.8));
+  }
+  // 木块 ×2
+  for (let i = 0; i < 2; i++) {
+    const cube = box(0.18, 0.18, 0.18, 0xc89a5a, { roughness: 0.8 });
+    const item = { id: 'cube-' + i, name: '木块', kind: 'toy', mesh: cube, mass: 0.6, shape: new CANNON.Box(new CANNON.Vec3(0.09, 0.09, 0.09)), body: null, restitution: 0.3 };
+    register(item, new THREE.Vector3(-4.9 + i * 0.35, 0.6, -4.2));
+  }
+
+  // ---------- 气泡池 ----------
+  for (let i = 0; i < 80; i++) {
+    const s = new THREE.Mesh(new THREE.SphereGeometry(0.012, 6, 6), std(0xffffff, { transparent: true, opacity: 0.75 }));
+    s.visible = false;
+    group.add(s);
+    bubblePool.push(s);
+  }
+  const activeBubbles = new Map(); // mesh -> {vy, life}
+
+  function emitBubbles(container, rate, life) {
+    // 在容器上方随机冒泡
+    const c = container.mesh.position;
+    if (Math.random() < rate) {
+      const s = bubblePool.find(x => !x.visible);
+      if (s) {
+        s.visible = true;
+        s.position.set(c.x + (Math.random() - 0.5) * 0.14, c.y + 0.14, c.z + (Math.random() - 0.5) * 0.14);
+        activeBubbles.set(s, { vy: 0.4 + Math.random() * 0.5, life });
+      }
+    }
+  }
+
+  // ---------- 反应逻辑 ----------
+  function recolor(container) {
+    const c = container.content;
+    let col;
+    if (c.indicator === 'litmus') {
+      col = c.acid > c.base ? 0xe05050 : (c.base > c.acid ? 0x3a5ad8 : 0x9a7fd0);
+    } else if (c.indicator === 'phenol') {
+      col = c.base > c.acid ? 0xd4286a : 0xdce8f2;
+    } else {
+      col = 0xcfe8ff;
+    }
+    c.color = col;
+    if (container.liquidMesh) container.liquidMesh.material.color.setHex(col);
+  }
+
+  const api = {
+    group, pickables,
+    pour(container, reagentItem) {
+      const c = container.content;
+      const rk = reagentItem.reagent;
+      if (!rk) return { text: '这个不能倒入', bubbles: 0 };
+      if (rk === 'hcl') { c.acid += 1; freeState.done = true; }
+      if (rk === 'naoh') { c.base += 1; freeState.done = true; }
+      if (rk === 'litmus') c.indicator = 'litmus';
+      if (rk === 'phenol') c.indicator = 'phenol';
+      if (rk === 'water' || rk === 'limewater') c.volume = Math.min(1, c.volume + 0.1);
+      recolor(container);
+      let text = `向${container.name}加入 ${REAGENTS[rk].name}`;
+      let bub = 0;
+      if (c.solids.length && c.acid > c.base) {
+        bub = Math.min(1, c.solids.length * (rk === 'hcl' ? 1 : 0));
+        text += `，${SOLIDS[c.solids[0]].name}与盐酸反应，产生气泡！`;
+      } else if (c.indicator === 'phenol' && c.base > c.acid) {
+        text += '，溶液变为红色（碱性）';
+      } else if (c.indicator === 'litmus') {
+        text += '，溶液变色（石蕊指示酸碱）';
+      } else if (rk === 'hcl' && c.base > 0 && c.base > c.acid) {
+        text += '，正在中和…';
+      }
+      if (c.acid > 0 && c.base > 0 && c.acid === c.base && c.indicator === 'phenol') text += '，恰好中和，红色褪去！';
+      return { text, bubbles: bub, solidReact: !!c.solids.length && c.acid > c.base ? c.solids.length : 0 };
+    },
+    dropSolid(container, solidItem) {
+      const c = container.content;
+      if (c.solids.length < 4) c.solids.push(solidItem.solidType);
+      solidItem.mesh.visible = false;
+      solidItem.hidden = true;
+      let text = `将${SOLIDS[solidItem.solidType].name}放入${container.name}`;
+      if (c.acid > c.base) text += `，与酸反应产生大量气泡！`;
+      freeState.done = true;
+      return { text, bubbles: c.acid > c.base ? 1 : 0, solidReact: c.acid > c.base ? 1 : 0 };
+    },
+    heat(container) {
+      const c = container.content;
+      if (c.heating <= 0) c.heating = 12;
+      freeState.done = true;
+      return { text: `加热${container.name}${c.heating > 0 ? '' : ''}，水开始沸腾，产生气泡`, bubbles: 1 };
+    },
+    update(dt) {
+      // 同步物理 → mesh（仅动态 item 且未被手持）
+      for (const p of pickables) {
+        if (!p.body || p.held || p.hidden) continue;
+        if (p.body.type === CANNON.Body.DYNAMIC) {
+          p.mesh.position.copy(p.body.position);
+          p.mesh.quaternion.copy(p.body.quaternion);
+        }
+      }
+      // 酒精灯火焰
+      const lamp = pickables.find(p => p.isLamp);
+      if (lamp) {
+        lamp.flame.visible = lamp.lit;
+        lamp.flameLight.intensity = lamp.lit ? 1.6 : 0;
+        if (lamp.lit) {
+          lamp.flame.scale.setScalar(0.85 + Math.sin(performance.now() / 90) * 0.2);
+        }
+      }
+      // 容器气泡：加热沸腾
+      for (const p of pickables) {
+        if (p.kind !== 'container') continue;
+        const c = p.content;
+        if (c.bubbling > 0) {
+          c.bubbling -= dt;
+          emitBubbles(p, 0.5, 0.9);
+        }
+        if (c.heating > 0) {
+          c.heating -= dt;
+          emitBubbles(p, 0.6, 1.2);
+        }
+      }
+      // 气泡更新
+      for (const [s, st] of activeBubbles) {
+        st.life -= dt;
+        s.position.y += st.vy * dt;
+        if (st.life <= 0) { s.visible = false; activeBubbles.delete(s); }
+      }
+    }
+  };
+  return api;
+}

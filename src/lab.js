@@ -449,6 +449,7 @@ export function buildLab(scene) {
   const interactives = [...elec.interactives, ...cir.interactives, ...titr.interactives];
   return {
     interactives,
+    groups: { electrolysis: elec.group, circuit: cir.group, titration: titr.group },
     update(dt) { elec.update(dt); cir.update(dt); titr.update(dt); },
     titrate() { titr.addDrop(); },
     reset() {
