@@ -256,6 +256,71 @@ export function buildFreeLab(scene, world) {
     register(item, new THREE.Vector3(-4.9 + i * 0.35, 0.6, -4.2));
   }
 
+  // ---------- 化学试剂柜 ×2（装饰，靠前墙）----------
+  const bottleCols = [0x8a5a2a, 0xd8e6f0, 0x9a7fd0, 0xf0c060, 0x6ab04c, 0xe06060, 0x3a5ad8, 0xf2f2f2];
+  for (let ci = 0; ci < 2; ci++) {
+    const cab = new THREE.Group();
+    cab.position.set(4 + ci * 3.6, 0, 9.0);
+    const cabBody = box(2.2, 2.25, 0.5, 0x8a6a3a, { roughness: 0.55 });
+    cabBody.position.y = 1.12;
+    const cabInner = box(1.95, 1.05, 0.42, 0x4a3a22, { roughness: 0.7 });
+    cabInner.position.set(0, 1.5, -0.01);
+    const cabGlass = new THREE.Mesh(new THREE.PlaneGeometry(1.95, 1.06), new THREE.MeshPhysicalMaterial({ color: 0xd8e8f4, transparent: true, opacity: 0.18, roughness: 0.05 }));
+    cabGlass.position.set(0, 1.5, 0.235);
+    // 瓶排（2 排 × 4 列）
+    for (let r = 0; r < 2; r++) for (let c2 = 0; c2 < 4; c2++) {
+      const btl = new THREE.Group();
+      const bb = cyl(0.045, 0.045, 0.17, 0xe8e8e8, { roughness: 0.4 });
+      bb.position.y = 0.085;
+      const liq = cyl(0.036, 0.036, 0.12, bottleCols[(r * 4 + c2 + ci * 5) % 8], { transparent: true, opacity: 0.9, roughness: 0.15 });
+      liq.position.y = 0.08;
+      const cap2 = cyl(0.02, 0.02, 0.028, 0x3a3a3a);
+      cap2.position.y = 0.185;
+      btl.add(bb, liq, cap2);
+      btl.position.set(-0.72 + c2 * 0.48, 1.02 + r * 0.5, 0.2);
+      cab.add(btl);
+    }
+    // 下层柜门
+    const door = box(1.95, 0.75, 0.03, 0x7a5a30, { roughness: 0.55 });
+    door.position.set(0, 0.38, 0.24);
+    const handle = box(0.24, 0.03, 0.035, 0xcccccc, { metalness: 0.7 });
+    handle.position.set(0.7, 0.38, 0.26);
+    const cabLabel = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.24), new THREE.MeshBasicMaterial({ map: makeLabel('化学试剂柜', '#1a2a4a', '#ffffff') }));
+    cabLabel.position.set(0, 2.28, 0.255);
+    cab.add(cabBody, cabInner, cabGlass, door, handle, cabLabel);
+    group.add(cab);
+    const cabPhys = new CANNON.Body({ mass: 0, shape: new CANNON.Box(new CANNON.Vec3(1.1, 1.13, 0.25)), position: new CANNON.Vec3(4 + ci * 3.6, 1.12, 9.0) });
+    world.addBody(cabPhys);
+  }
+
+  // ---------- 水槽 + 水龙头（中央台左端）----------
+  const sinkGroup = new THREE.Group();
+  sinkGroup.position.set(-1.1, 0.96, 2.3);
+  const sinkBox = box(0.52, 0.07, 0.42, 0x9aa4b4, { metalness: 0.5, roughness: 0.3 });
+  const sinkHole = box(0.44, 0.09, 0.34, 0x232a38, { roughness: 0.4 });
+  sinkHole.position.y = -0.015;
+  const faucetBase = cyl(0.032, 0.042, 0.1, 0xb8bcc8, { metalness: 0.7, roughness: 0.3 });
+  faucetBase.position.set(0, 0.11, -0.19);
+  const faucetArm = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.02, 8, 16, Math.PI), std(0xb8bcc8, { metalness: 0.7, roughness: 0.3 }));
+  faucetArm.rotation.x = -Math.PI / 2;
+  faucetArm.position.set(0, 0.17, -0.05);
+  const spout = cyl(0.02, 0.02, 0.07, 0xb8bcc8, { metalness: 0.7 });
+  spout.position.set(0, 0.17, 0.03);
+  const stream = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.017, 0.26, 10), new THREE.MeshBasicMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0.75 }));
+  stream.position.set(0, 0.03, 0.03);
+  stream.visible = false;
+  sinkGroup.add(sinkBox, sinkHole, faucetBase, faucetArm, spout, stream);
+  group.add(sinkGroup);
+  pickables.push({ id: 'faucet', name: '水龙头', kind: 'faucet', mesh: spout, body: null, noBody: true, stream });
+  let waterTimer = 0;
+  const splashPool = [];
+  for (let i = 0; i < 26; i++) {
+    const sp = new THREE.Mesh(new THREE.SphereGeometry(0.012, 6, 6), std(0x9fd8ff, { transparent: true, opacity: 0.85 }));
+    sp.visible = false;
+    group.add(sp);
+    splashPool.push({ mesh: sp, vy: 0, vx: 0, life: 0 });
+  }
+
   // ---------- 气泡池 ----------
   for (let i = 0; i < 80; i++) {
     const s = new THREE.Mesh(new THREE.SphereGeometry(0.012, 6, 6), std(0xffffff, { transparent: true, opacity: 0.75 }));
@@ -295,6 +360,11 @@ export function buildFreeLab(scene, world) {
 
   const api = {
     group, pickables,
+    turnOnWater() {
+      const f = pickables.find(p => p.id === 'faucet');
+      if (f) { f.stream.visible = true; waterTimer = 6; }
+      return { text: '🚰 水龙头打开，水流出来了（可以清洗器材）' };
+    },
     pour(container, reagentItem) {
       const c = container.content;
       const rk = reagentItem.reagent;
@@ -352,6 +422,32 @@ export function buildFreeLab(scene, world) {
         lamp.flameLight.intensity = lamp.lit ? 1.6 : 0;
         if (lamp.lit) {
           lamp.flame.scale.setScalar(0.85 + Math.sin(performance.now() / 90) * 0.2);
+        }
+      }
+      // 水流与溅水
+      if (waterTimer > 0) {
+        waterTimer -= dt;
+        if (Math.random() < 0.65) {
+          const sp = splashPool.find(x => !x.mesh.visible);
+          if (sp) {
+            sp.mesh.visible = true;
+            sp.mesh.position.set(-1.1 + (Math.random() - 0.5) * 0.32, 0.72 + Math.random() * 0.16, 2.3 + (Math.random() - 0.5) * 0.26);
+            sp.vy = 0.7 + Math.random() * 1.3;
+            sp.vx = (Math.random() - 0.5) * 1.5;
+            sp.life = 0.5 + Math.random() * 0.3;
+          }
+        }
+        for (const sp of splashPool) {
+          if (!sp.mesh.visible) continue;
+          sp.life -= dt;
+          sp.vy -= 4.5 * dt;
+          sp.mesh.position.y += sp.vy * dt;
+          sp.mesh.position.x += sp.vx * dt;
+          if (sp.life <= 0 || sp.mesh.position.y < 0.99) sp.mesh.visible = false;
+        }
+        if (waterTimer <= 0) {
+          const f = pickables.find(p => p.id === 'faucet');
+          if (f) f.stream.visible = false;
         }
       }
       // 容器气泡：加热沸腾

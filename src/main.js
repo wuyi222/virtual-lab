@@ -44,6 +44,12 @@ function makeCanvasTex(w, h, draw) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
+function std(color, opts = {}) {
+  return new THREE.MeshStandardMaterial({ color, roughness: opts.roughness ?? 0.7, metalness: opts.metalness ?? 0.05, transparent: opts.transparent ?? false, opacity: opts.opacity ?? 1 });
+}
+function box(w, h, d, color, opts) {
+  return new THREE.Mesh(new THREE.BoxGeometry(w, h, d), std(color, opts));
+}
 
 // ---------- 房间 20x20 ----------
 const W = 20, D = 20, H = 4.6;
@@ -89,6 +95,96 @@ function buildRoom() {
     tr.position.set(x, 1.15, z);
     g.add(tr);
   }
+
+  // 白瓷砖墙裙
+  const wainscotTex = makeCanvasTex(256, 256, (c) => {
+    c.fillStyle = '#e8ecef'; c.fillRect(0, 0, 256, 256);
+    c.strokeStyle = '#b4bec9'; c.lineWidth = 4;
+    for (let i = 0; i <= 256; i += 64) {
+      c.beginPath(); c.moveTo(i, 0); c.lineTo(i, 256); c.stroke();
+      c.beginPath(); c.moveTo(0, i); c.lineTo(256, i); c.stroke();
+    }
+  });
+  wainscotTex.wrapS = wainscotTex.wrapT = THREE.RepeatWrapping;
+  wainscotTex.repeat.set(12, 1);
+  const wainscotMat = new THREE.MeshStandardMaterial({ map: wainscotTex, roughness: 0.45 });
+  const wainscotW = new THREE.Mesh(new THREE.BoxGeometry(W, 1.1, 0.02), wainscotMat);
+  wainscotW.position.set(0, 0.55, -D / 2 + 0.025);
+  const wainscotE = wainscotW.clone(); wainscotE.position.z = D / 2 - 0.025;
+  const wainscotN = new THREE.Mesh(new THREE.BoxGeometry(0.02, 1.1, D), wainscotMat);
+  wainscotN.position.set(-W / 2 + 0.025, 0.55, 0);
+  const wainscotS = wainscotN.clone(); wainscotS.position.x = W / 2 - 0.025;
+  g.add(wainscotW, wainscotE, wainscotN, wainscotS);
+
+  // 窗户（左右墙，窗外天空）
+  const winTex = makeCanvasTex(512, 320, (c) => {
+    const grad = c.createLinearGradient(0, 0, 0, 320);
+    grad.addColorStop(0, '#9cc8f0'); grad.addColorStop(1, '#d8ecf8');
+    c.fillStyle = grad; c.fillRect(0, 0, 512, 320);
+    c.fillStyle = '#ffffff';
+    c.beginPath(); c.arc(110, 70, 42, 0, 7); c.arc(160, 60, 52, 0, 7); c.arc(205, 76, 36, 0, 7); c.fill();
+    c.beginPath(); c.arc(360, 150, 44, 0, 7); c.arc(412, 136, 52, 0, 7); c.fill();
+    c.fillStyle = '#7fae6a'; c.fillRect(0, 245, 512, 75);
+    c.fillStyle = '#6a9a58';
+    c.beginPath(); c.arc(70, 245, 42, Math.PI, 0); c.arc(190, 245, 58, Math.PI, 0); c.arc(330, 245, 48, Math.PI, 0); c.arc(455, 245, 42, Math.PI, 0); c.fill();
+  });
+  const frameMat = new THREE.MeshStandardMaterial({ color: 0x4a3a28, roughness: 0.6 });
+  for (const side of [-1, 1]) {
+    for (const wz of [-6, 3]) {
+      const win = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.9), new THREE.MeshBasicMaterial({ map: winTex }));
+      win.position.set(side * (W / 2 - 0.02), 2.45, wz);
+      win.rotation.y = side * -Math.PI / 2;
+      g.add(win);
+      const frames = [
+        [0, 0.97, 0, 2.7, 0.08, 0.06], [0, -0.97, 0, 2.7, 0.08, 0.06],
+        [-1.3, 0, 0, 0.08, 1.95, 0.06], [1.3, 0, 0, 0.08, 1.95, 0.06],
+        [0, 0, 0, 0.08, 1.95, 0.06]
+      ];
+      for (const [fx, fy, fz, fw, fh, fd] of frames) {
+        const fm = new THREE.Mesh(new THREE.BoxGeometry(fw, fh, fd), frameMat);
+        fm.position.set(side * (W / 2 - 0.015), 2.45 + fy, wz + fz);
+        g.add(fm);
+      }
+    }
+  }
+
+  // 通风橱（左墙前）
+  const fume = new THREE.Group();
+  fume.position.set(-W / 2 + 1.35, 0, -6);
+  const fumeBody = box(2.0, 2.3, 1.0, 0xb8c4d0, { roughness: 0.55 });
+  fumeBody.position.y = 1.6;
+  const fumeTable = box(2.15, 0.9, 1.05, 0x77828f, { roughness: 0.6 });
+  fumeTable.position.y = 0.45;
+  const fumeGlass = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 1.15), new THREE.MeshPhysicalMaterial({ color: 0xd8e8f4, transparent: true, opacity: 0.2 }));
+  fumeGlass.position.set(0, 1.9, 0.505);
+  const fumeLight = new THREE.PointLight(0xeef4ff, 0.8, 3, 2);
+  fumeLight.position.set(0, 2.2, 0.2);
+  fume.add(fumeBody, fumeTable, fumeGlass, fumeLight);
+  fume.rotation.y = Math.PI / 2;
+  g.add(fume);
+
+  // 灭火器
+  const ext = new THREE.Group();
+  ext.position.set(-W / 2 + 0.8, 0, 8.6);
+  const extBody = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.5, 18), std(0xd03030, { roughness: 0.45 }));
+  extBody.position.y = 0.55;
+  const extTop = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.13, 10), std(0x222222, { metalness: 0.5 }));
+  extTop.position.y = 0.85;
+  const extHandle = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.012, 8, 14), std(0x333333, { metalness: 0.5 }));
+  extHandle.position.y = 0.9;
+  ext.add(extBody, extTop, extHandle);
+  g.add(ext);
+
+  // 急救箱
+  const kit = box(0.5, 0.4, 0.16, 0xf2f2f2, { roughness: 0.5 });
+  kit.position.set(W / 2 - 0.75, 1.55, 8.6);
+  const crossTex = makeCanvasTex(64, 64, (c) => {
+    c.fillStyle = '#f2f2f2'; c.fillRect(0, 0, 64, 64);
+    c.fillStyle = '#d03030'; c.fillRect(24, 8, 16, 48); c.fillRect(8, 24, 48, 16);
+  });
+  const cross = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.22), new THREE.MeshBasicMaterial({ map: crossTex }));
+  cross.position.set(W / 2 - 0.75, 1.55, 8.6 + 0.085);
+  g.add(kit, cross);
 
   // 灯管
   for (const lx of [-6, 0, 6]) for (const lz of [-5, 5]) {
@@ -228,6 +324,7 @@ const colliders = [
   { minX: -1.75, maxX: 1.75, minZ: 1.15, maxZ: 2.9 },
   { minX: -6.6, maxX: -4.4, minZ: 1.65, maxZ: 2.4 }, { minX: 4.4, maxX: 6.6, minZ: 1.65, maxZ: 2.4 },
   { minX: -6.4, maxX: -4.6, minZ: -4.6, maxZ: -3.4 }
+  , { minX: 2.3, maxX: 5.7, minZ: 8.55, maxZ: 9.85 }, { minX: 5.9, maxX: 9.3, minZ: 8.55, maxZ: 9.85 }
 ];
 function collide(p) {
   for (const c of colliders) {
@@ -390,6 +487,11 @@ function showToast(text) {
   showToast._t = setTimeout(() => heldToast.classList.add('hidden'), 3500);
 }
 function pickUp(item) {
+  if (item.kind === 'faucet') {
+    const r = freeLab.turnOnWater();
+    showToast(r.text);
+    return;
+  }
   if (item.body) item.body.type = CANNON.Body.KINEMATIC;
   item.held = true;
   held = item;
