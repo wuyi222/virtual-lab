@@ -256,6 +256,36 @@ function addDecoSink(g, x, y, z) {
   g.add(s);
 }
 
+// 灭火器（带软管与喷口）
+function makeExtinguisher(g, x, y, z, rotY = 0) {
+  const ext = new THREE.Group();
+  ext.position.set(x, y, z);
+  ext.rotation.y = rotY;
+  const body = cyl(0.09, 0.09, 0.55, 0xd03030, { roughness: 0.45 });
+  body.position.y = 0.32;
+  const valve = cyl(0.045, 0.05, 0.08, 0x333333, { metalness: 0.6 });
+  valve.position.y = 0.62;
+  const handleL = box(0.16, 0.02, 0.03, 0x222222, { metalness: 0.6 });
+  handleL.position.set(-0.05, 0.68, 0);
+  const handleU = box(0.14, 0.02, 0.03, 0x222222, { metalness: 0.6 });
+  handleU.position.set(0.03, 0.72, 0);
+  const gauge = cyl(0.022, 0.022, 0.02, 0xf2f2f2);
+  gauge.rotation.x = Math.PI / 2;
+  gauge.position.set(0, 0.66, 0.075);
+  const hoseCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0.05, 0.62, 0),
+    new THREE.Vector3(0.12, 0.5, 0),
+    new THREE.Vector3(0.14, 0.3, 0.02),
+    new THREE.Vector3(0.06, 0.18, 0.06)
+  ]);
+  const hose = new THREE.Mesh(new THREE.TubeGeometry(hoseCurve, 16, 0.014, 8), std(0x2a2a2a, { roughness: 0.6 }));
+  const nozzle = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.12, 12), std(0x2a2a2a, { roughness: 0.5 }));
+  nozzle.position.set(0.06, 0.18, 0.06);
+  nozzle.rotation.z = 0.55;
+  ext.add(body, valve, handleL, handleU, gauge, hose, nozzle);
+  g.add(ext);
+}
+
 // ---------- 1. 电解室 ----------
 export function buildElectrolysisRoom() {
   const { g, hw } = makeRoomBase(-9, -9, { name: '氢电催化实验室', wallColor: 0x24304d, floorBase: '#7f8aa3', floorLine: '#4c566f', lampStyle: 'panel', accent: '#5aa8ff' });
@@ -283,9 +313,7 @@ export function buildElectrolysisRoom() {
   }
   g.add(sideTable);
 
-  const extBody = cyl(0.085, 0.085, 0.5, 0xd03030, { roughness: 0.45 });
-  extBody.position.set(hw - 0.5, 0.55, -hw + 0.6);
-  g.add(extBody);
+  makeExtinguisher(g, hw - 0.55, 0, -hw + 0.7);
   addDecoSink(g, 1.05, 1.0, -2.85);
 
   return { group: g, spawn: [0, 1.62, hw - 2.2, 0], colliders: [
@@ -380,6 +408,7 @@ export function buildCircuitRoom() {
   cabLabel.rotation.y = -Math.PI / 2;
   g.add(cabLabel);
   addDecoSink(g, 1.05, 1.0, -2.85);
+  makeExtinguisher(g, hw - 0.55, 0, -hw + 0.7);
 
   return { group: g, spawn: [0, 1.62, hw - 2.2, 0], colliders: [
     { minX: -hw + 0.35, maxX: hw - 0.35, minZ: -hw + 0.35, maxZ: -hw + 0.65 },
@@ -417,6 +446,7 @@ export function buildTitrationRoom() {
   tile.position.set(1.5, 1.01, 1.2);
   g.add(tile);
   addDecoSink(g, 1.05, 1.0, -2.85);
+  makeExtinguisher(g, hw - 0.55, 0, -hw + 0.7);
 
   return { group: g, spawn: [0, 1.62, hw - 2.2, 0], colliders: [
     { minX: -hw + 0.35, maxX: hw - 0.35, minZ: -hw + 0.35, maxZ: -hw + 0.65 },
@@ -463,6 +493,7 @@ export function buildFreeRoom() {
   board.rotation.y = Math.PI / 2;
   board.userData.__taskBoard = true;
   g.add(board);
+  makeExtinguisher(g, hw - 0.55, 0, -hw + 0.7);
 
   return { group: g, taskBoard: board, spawn: [0, 1.62, -2.2, Math.PI], colliders: [
     { minX: -hw + 0.35, maxX: hw - 0.35, minZ: -hw + 0.35, maxZ: -hw + 0.65 },

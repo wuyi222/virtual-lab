@@ -195,6 +195,7 @@ addEventListener('keydown', e => {
   keys[e.code] = true;
   if (e.code === 'KeyE' && !isTyping()) handleClick();
   if (e.code === 'KeyQ' && held && !isTyping()) dropHeld(true);
+  if (e.code === 'KeyF' && !isTyping() && started) fireExtinguisher();
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
 
@@ -259,6 +260,7 @@ function raycast() {
     promptEl.classList.remove('hidden');
     if (held) {
       if (hoverPickable.kind === 'faucet' && held.kind === 'container') promptText.textContent = `用${held.name}接水（点击/E）`;
+      else if (held.isExt) promptText.textContent = '按 F 喷射灭火（对准火焰）';
       else if (held.isMatch && (hoverPickable.kind === 'solid' || hoverPickable.kind === 'container')) promptText.textContent = `用火柴点燃${hoverPickable.name}（点击/E）`;
       else if (held.isTweezers && hoverPickable.kind === 'solid') promptText.textContent = `用镊子夹取${hoverPickable.name}（点击/E）`;
       else if (held.isTweezers && hoverPickable.kind === 'container') promptText.textContent = held.heldSolid ? `将夹取的固体放入${hoverPickable.name}（点击/E）` : '镊子是空的 · 先对准固体瓶夹取';
@@ -291,6 +293,24 @@ function pickUp(item) {
   heldLabel.textContent = '✋ ' + item.name;
   heldLabel.classList.remove('hidden');
   showToast('拿起了 ' + item.name + '（右键拖动旋转 · 对准容器按 E 倒入/放入 · 按 E 放置 · 按 Q 抛掷）');
+}
+function fireExtinguisher() {
+  if (!held || !held.isExt) {
+    showToast('🧯 先到门口拿起灭火器，再按 F 喷射');
+    return;
+  }
+  const fwd = new THREE.Vector3();
+  camera.getWorldDirection(fwd);
+  const origin = player.pos.clone().addScaledVector(fwd, 0.8).add(roomOffset);
+  origin.y += 0.25;
+  freeLab.spray(origin, fwd);
+  let extinguished = false;
+  for (const p of freeLab.pickables) {
+    if (p.flameTime && p.flameTime > 0) {
+      if (p.mesh.position.distanceTo(origin) < 5) { p.flameTime = 0; extinguished = true; }
+    }
+  }
+  showToast(extinguished ? '🧯 火被扑灭了！' : '🧯 干粉喷射中…（靠近火焰再喷）');
 }
 function dropHeld(withThrow) {
   const item = held;

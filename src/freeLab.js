@@ -123,6 +123,32 @@ export function buildFreeLab(scene, world, offset) {
   group.add(tweezers);
   pickables.push({ id: 'tweezers', name: '镊子', kind: 'tool', isTweezers: true, mesh: tweezers, body: null, noBody: true, heldSolid: null, tipBall });
 
+  // 灭火器（可拾取，按 F 喷射）
+  const ext = new THREE.Group();
+  ext.position.set(5.6, 0, -0.6);
+  const extBodyM = cyl(0.09, 0.09, 0.55, 0xd03030, { roughness: 0.45 });
+  extBodyM.position.y = 0.32;
+  const extValve = cyl(0.045, 0.05, 0.08, 0x333333, { metalness: 0.6 });
+  extValve.position.y = 0.62;
+  const extH1 = box(0.16, 0.02, 0.03, 0x222222, { metalness: 0.6 });
+  extH1.position.set(-0.05, 0.68, 0);
+  const extH2 = box(0.14, 0.02, 0.03, 0x222222, { metalness: 0.6 });
+  extH2.position.set(0.03, 0.72, 0);
+  const extGauge = cyl(0.022, 0.022, 0.02, 0xf2f2f2);
+  extGauge.rotation.x = Math.PI / 2;
+  extGauge.position.set(0, 0.66, 0.075);
+  const extHoseCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0.05, 0.62, 0), new THREE.Vector3(0.12, 0.5, 0),
+    new THREE.Vector3(0.14, 0.3, 0.02), new THREE.Vector3(0.06, 0.18, 0.06)
+  ]);
+  const extHose = new THREE.Mesh(new THREE.TubeGeometry(extHoseCurve, 16, 0.014, 8), std(0x2a2a2a, { roughness: 0.6 }));
+  const extNozzle = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.12, 12), std(0x2a2a2a, { roughness: 0.5 }));
+  extNozzle.position.set(0.06, 0.18, 0.06);
+  extNozzle.rotation.z = 0.55;
+  ext.add(extBodyM, extValve, extH1, extH2, extGauge, extHose, extNozzle);
+  group.add(ext);
+  pickables.push({ id: 'extinguisher', name: '灭火器', kind: 'extinguisher', isExt: true, mesh: ext, body: null, noBody: true, home: new THREE.Vector3(5.6, 0, -0.6) });
+
   // ---------- 器材架 ×2（容器类）----------
   function buildRack(x) {
     const rack = new THREE.Group();
@@ -466,7 +492,7 @@ export function buildFreeLab(scene, world, offset) {
     s.position.x += (Math.random() - 0.5) * 0.14;
     s.position.y += 0.16;
     s.position.z += (Math.random() - 0.5) * 0.14;
-    activeBubbles.set(s, { vy: 0.4 + Math.random() * 0.5, life });
+    activeBubbles.set(s, { vx: 0, vy: 0.4 + Math.random() * 0.5, vz: 0, life });
   }
   function ensureFlameLight(item) {
     if (flameLights.has(item)) return flameLights.get(item);
@@ -576,6 +602,21 @@ export function buildFreeLab(scene, world, offset) {
       checkTasks(pickables);
       return r;
     },
+    spray(origin, dir) {
+      let count = 12;
+      for (const s of bubblePool) {
+        if (count <= 0) break;
+        if (s.visible) continue;
+        count--;
+        s.visible = true;
+        s.material.color.setHex(0xf4f4f0);
+        s.position.copy(origin);
+        const spreadX = (Math.random() - 0.5) * 1.6;
+        const spreadY = (Math.random() - 0.5) * 1.6;
+        const spreadZ = (Math.random() - 0.5) * 1.6;
+        activeBubbles.set(s, { vx: dir.x * 6 + spreadX, vy: dir.y * 6 + spreadY + 0.5, vz: dir.z * 6 + spreadZ, life: 0.9 });
+      }
+    },
     heat(container) {
       const c = container.content;
       if (c.heating <= 0) c.heating = 12;
@@ -651,6 +692,8 @@ export function buildFreeLab(scene, world, offset) {
       for (const [s, st] of activeBubbles) {
         st.life -= dt;
         s.position.y += st.vy * dt;
+        s.position.x += (st.vx || 0) * dt;
+        s.position.z += (st.vz || 0) * dt;
         if (st.life <= 0) { s.visible = false; activeBubbles.delete(s); }
       }
       // 棕烟（NO₂）
