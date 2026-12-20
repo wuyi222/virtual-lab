@@ -48,6 +48,10 @@ canvas#scene { display:block; width:100%; height:100%; }
 #panel-body .pbtn:hover { filter:brightness(1.12); }
 #panel-body .reading { display:flex; justify-content:space-between; background:rgba(0,0,0,.3); border-radius:8px; padding:8px 12px; margin-top:8px; font-variant-numeric:tabular-nums; }
 #panel-body .reading b { color:#7dffb0; }
+#panel-body .phbar { position:relative; height:14px; margin:10px 2px; border-radius:7px; background:linear-gradient(to right,#d4286a,#ef8fae,#dce8f2); border:1px solid rgba(255,255,255,.2); }
+#panel-body .phbar-marker { position:absolute; top:-4px; left:0; width:3px; height:22px; background:#fff; border-radius:2px; box-shadow:0 0 6px rgba(0,0,0,.8); }
+#panel-body .hint { margin-top:8px; padding:8px 10px; border-radius:8px; font-size:12.5px; background:rgba(255,211,110,.1); border:1px dashed rgba(255,211,110,.5); color:#ffd36e; }
+#panel-body .hint:empty { display:none; }
 #panel-body .quiz-item { background:rgba(255,255,255,.05); border-radius:8px; padding:8px 10px; margin-top:8px; }
 #panel-body .quiz-item .opt { display:block; margin:4px 0; padding:5px 8px; border-radius:6px; cursor:pointer; }
 #panel-body .quiz-item .opt:hover { background:rgba(120,150,255,.15); }

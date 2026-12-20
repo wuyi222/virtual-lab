@@ -4,7 +4,7 @@ import * as THREE from './vendor/three.module.js';
 export const labState = {
   electrolysis: { running: false, voltage: 3, catalyst: 'graphite' },
   circuit: { on: false, slider: 0.5 },          // slider 0..1 -> 变阻器 0..20Ω
-  titration: { volume: 0, done: false },
+  titration: { volume: 0, done: false, mode: 'drop', streaming: false, shaking: 0 },
   progress: { electrolysis: false, circuit: false, titration: false }
 };
 
@@ -24,7 +24,8 @@ function cyl(rt, rb, h, color, opts) {
 function glassMat() { return new THREE.MeshPhysicalMaterial({ color: 0xcfe4f5, transparent: true, opacity: 0.22, roughness: 0.05, metalness: 0, side: THREE.DoubleSide }); }
 function wire(points, color = 0x8a93a8, r = 0.014) {
   const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)));
-  return new THREE.Mesh(new THREE.TubeGeometry(curve, 24, r, 6), std(color, { roughness: 0.4 }));
+  const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 24, r, 6), std(color, { roughness: 0.4 }));
+  return { mesh, curve };
 }
 
 // 表盘 Canvas 纹理
@@ -142,8 +143,8 @@ function buildElectrolysis(scene) {
   group.add(psu, screen);
 
   // 导线
-  group.add(wire([[0.72, 1.0, 0], [0.72, 1.25, 0], [0.3, 1.25, 0], [0.3, 1.3, 0], [0.22, 1.3, 0]]));
-  group.add(wire([[0.72, 0.96, 0], [0.72, 1.42, 0], [-0.3, 1.42, 0], [-0.3, 1.3, 0], [-0.22, 1.3, 0]]));
+  group.add(wire([[0.72, 1.0, 0], [0.72, 1.25, 0], [0.3, 1.25, 0], [0.3, 1.3, 0], [0.22, 1.3, 0]]).mesh);
+  group.add(wire([[0.72, 0.96, 0], [0.72, 1.42, 0], [-0.3, 1.42, 0], [-0.3, 1.3, 0], [-0.22, 1.3, 0]]).mesh);
 
   // 气泡粒子池
   const bubbles = [];
@@ -257,13 +258,30 @@ function buildCircuit(scene) {
   meterV.rotation.y = -0.15;
   group.add(meterA, meterV);
 
-  // 导线回路
-  group.add(wire([[-0.85, 1.0, -0.15], [-0.85, 0.98, 0.2], [-0.62, 0.98, 0.2], [-0.6, 1.04, 0.25]]));
-  group.add(wire([[-0.6, 1.3, 0.25], [-0.6, 0.98, -0.2], [-0.45, 0.98, -0.2], [-0.45, 1.0, -0.06]]));
-  group.add(wire([[-0.45, 1.0, 0.06], [-0.45, 0.98, 0.2], [0.02, 0.98, 0.2], [0.05, 1.02, 0.09]]));
-  group.add(wire([[0.05, 1.02, -0.06], [0.05, 0.98, -0.2], [0.55, 0.98, -0.2], [0.6, 1.0, -0.06]]));
-  group.add(wire([[0.6, 1.0, 0.06], [0.6, 0.98, 0.2], [0.62, 1.04, 0.25]]));
-  group.add(wire([[0.62, 1.3, 0.25], [0.62, 0.98, -0.25], [-0.85, 0.98, -0.25], [-0.85, 1.0, 0.15]]));
+  // 导线回路（收集曲线用于流动光点）
+  const wireCurves = [];
+  const addWire = (pts) => {
+    const w = wire(pts);
+    wireCurves.push(w.curve);
+    group.add(w.mesh);
+  };
+  addWire([[-0.85, 1.0, -0.15], [-0.85, 0.98, 0.2], [-0.62, 0.98, 0.2], [-0.6, 1.04, 0.25]]);
+  addWire([[-0.6, 1.3, 0.25], [-0.6, 0.98, -0.2], [-0.45, 0.98, -0.2], [-0.45, 1.0, -0.06]]);
+  addWire([[-0.45, 1.0, 0.06], [-0.45, 0.98, 0.2], [0.02, 0.98, 0.2], [0.05, 1.02, 0.09]]);
+  addWire([[0.05, 1.02, -0.06], [0.05, 0.98, -0.2], [0.55, 0.98, -0.2], [0.6, 1.0, -0.06]]);
+  addWire([[0.6, 1.0, 0.06], [0.6, 0.98, 0.2], [0.62, 1.04, 0.25]]);
+  addWire([[0.62, 1.3, 0.25], [0.62, 0.98, -0.25], [-0.85, 0.98, -0.25], [-0.85, 1.0, 0.15]]);
+
+  // 导线流动光点（通电时沿回路移动）
+  const flowDots = [];
+  for (const curve of wireCurves) {
+    for (let i = 0; i < 3; i++) {
+      const dot = new THREE.Mesh(new THREE.SphereGeometry(0.017, 6, 6), new THREE.MeshBasicMaterial({ color: 0xffe066 }));
+      dot.visible = false;
+      group.add(dot);
+      flowDots.push({ dot, curve, u: i / 3, speed: 0.35 + Math.random() * 0.1 });
+    }
+  }
 
   const st = () => labState.circuit;
   function setSwitch(on) {
@@ -278,7 +296,7 @@ function buildCircuit(scene) {
 
   const api = {
     group, interactives,
-    update() {
+    update(dt) {
       const s = st();
       const R = 2 + 20 * s.slider;
       const I = s.on ? 3 / R : 0;
@@ -286,6 +304,14 @@ function buildCircuit(scene) {
       // 灯泡
       bulb.material.emissiveIntensity = s.on ? Math.min(1.4, I / 1.5 * 1.3) : 0;
       bulbLight.intensity = s.on ? I / 1.5 * 1.7 : 0;
+      // 流动光点
+      for (const fd of flowDots) {
+        fd.dot.visible = s.on;
+        if (!s.on) continue;
+        fd.u += fd.speed * dt;
+        if (fd.u > 1) fd.u -= 1;
+        fd.dot.position.copy(fd.curve.getPointAt(fd.u));
+      }
       // 表针
       meterA.userData.pointer.rotation.z = THREE.MathUtils.mapLinear(Math.min(I, 1.5), 0, 1.5, -1.05, 1.05);
       meterV.userData.pointer.rotation.z = THREE.MathUtils.mapLinear(Math.min(U, 3), 0, 3, -1.05, 1.05);
@@ -346,6 +372,7 @@ function buildTitration(scene) {
 
   // 滴液动画
   const drops = [];
+  let streamAcc = 0;
   const st = () => labState.titration;
 
   function pHFor(v) {
@@ -362,8 +389,9 @@ function buildTitration(scene) {
 
   function addDrop() {
     if (st().done) return;
+    if (st().volume >= 20) { st().done = true; st().streaming = false; labState.progress.titration = true; return; }
     st().volume += 0.5;
-    if (st().volume >= 20) { st().volume = Math.max(st().volume, 20); st().done = true; labState.progress.titration = true; }
+    if (st().volume >= 20) { st().done = true; st().streaming = false; labState.progress.titration = true; }
     const d = new THREE.Mesh(new THREE.SphereGeometry(0.014, 6, 6), std(0xbfe0ff, { transparent: true, opacity: 0.9 }));
     d.position.set(0.12, 1.95, -0.2);
     group.add(d);
@@ -377,6 +405,18 @@ function buildTitration(scene) {
   const api = {
     group, interactives,
     update(dt) {
+      // 连续滴加模式
+      if (st().streaming && !st().done && st().volume < 20) {
+        streamAcc += dt;
+        while (streamAcc >= 0.28) { streamAcc -= 0.28; addDrop(); }
+      }
+      // 摇动动画
+      if (st().shaking > 0) {
+        st().shaking -= dt;
+        flask.rotation.z = Math.sin(performance.now() / 55) * 0.07 * Math.min(1, st().shaking * 2.5);
+      } else {
+        flask.rotation.z = 0;
+      }
       // 滴定管液面
       const v = st().volume;
       const h = Math.max(0.02, 0.5 * (1 - v / 25));
@@ -394,7 +434,8 @@ function buildTitration(scene) {
         d.mesh.position.y = d.y;
         if (d.y <= 1.05) { group.remove(d.mesh); drops.splice(i, 1); }
       }
-    }
+    },
+    addDrop
   };
   scene.add(group);
   return api;
@@ -409,10 +450,14 @@ export function buildLab(scene) {
   return {
     interactives,
     update(dt) { elec.update(dt); cir.update(dt); titr.update(dt); },
+    titrate() { titr.addDrop(); },
     reset() {
       labState.electrolysis.running = false;
       labState.circuit.on = false;
-      labState.titration = { volume: 0, done: false };
+      labState.titration.volume = 0;
+      labState.titration.done = false;
+      labState.titration.streaming = false;
+      labState.titration.shaking = 0;
       labState.progress = { electrolysis: false, circuit: false, titration: false };
     }
   };

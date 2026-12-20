@@ -258,13 +258,17 @@ function buildPanelBody(id) {
   } else if (id === 'titration') {
     html += `
       <div class="btn-row">
-        <button class="pbtn" id="ctl-drop">💧 滴加 0.5 mL</button>
-        <button class="pbtn alt" id="ctl-reset">🔄 重置</button>
+        <button class="pbtn" id="ctl-stream">${labState.titration.streaming ? '⏸ 停止滴加' : '💧 连续滴加'}</button>
+        <button class="pbtn alt" id="ctl-drop">滴一滴 (0.5mL)</button>
+        <button class="pbtn alt" id="ctl-shake">🌀 摇动</button>
       </div>
       <div class="reading">滴定管读数 <b id="ctl-burette">25.0 mL</b></div>
       <div class="reading">滴加体积 <b id="ctl-used">0.0 mL</b></div>
       <div class="reading">锥形瓶 pH <b id="ctl-ph">13.0</b></div>
-      <div class="reading">状态 <b id="ctl-status">${labState.titration.done ? '🎉 已到达终点！' : '滴定中…'}</b></div>`;
+      <div class="phbar"><div class="phbar-fill"></div><div class="phbar-marker" id="ctl-phmarker"></div></div>
+      <div class="reading">状态 <b id="ctl-status">${labState.titration.done ? '🎉 已到达终点！' : '滴定中…'}</b></div>
+      <div id="ctl-hint" class="hint"></div>
+      <div class="btn-row"><button class="pbtn alt" id="ctl-reset">🔄 重置重做</button></div>`;
   }
   html += `</div>`;
 
@@ -307,15 +311,26 @@ function bindPanelControls(id) {
     });
     range.addEventListener('input', () => { labState.circuit.slider = parseFloat(range.value); });
   } else if (id === 'titration') {
+    const stream = panelBody.querySelector('#ctl-stream');
     const drop = panelBody.querySelector('#ctl-drop');
+    const shake = panelBody.querySelector('#ctl-shake');
     const reset = panelBody.querySelector('#ctl-reset');
-    drop.addEventListener('click', () => {
-      labState.titration.volume += 0.5;
-      if (labState.titration.volume >= 20) { labState.titration.done = true; labState.progress.titration = true; }
+    stream.addEventListener('click', () => {
+      if (labState.titration.done) labState.titration.done = false;
+      labState.titration.streaming = !labState.titration.streaming;
+      stream.textContent = labState.titration.streaming ? '⏸ 停止滴加' : '💧 连续滴加';
     });
+    drop.addEventListener('click', () => {
+      lab.titrate();
+      refreshPanelReadings();
+    });
+    shake.addEventListener('click', () => { labState.titration.shaking = 1.2; });
     reset.addEventListener('click', () => {
-      labState.titration = { volume: 0, done: false };
+      labState.titration.volume = 0;
+      labState.titration.done = false;
+      labState.titration.streaming = false;
       labState.progress.titration = false;
+      stream.textContent = '💧 连续滴加';
     });
   }
   // quiz
@@ -405,6 +420,14 @@ function refreshPanelReadings() {
       const pH = v < 18 ? 13 - (v / 18) * 3 : (v < 20 ? 10 - (v - 18) / 2 * 3 : 7 - (v - 20) * 0.5);
       els[2].textContent = pH.toFixed(1);
       els[3].textContent = labState.titration.done ? '🎉 已到达终点！' : '滴定中…';
+      const marker = panelBody.querySelector('#ctl-phmarker');
+      if (marker) marker.style.left = Math.max(0, Math.min(100, ((13 - pH) / 6) * 100)) + '%';
+      const hint = panelBody.querySelector('#ctl-hint');
+      if (hint) {
+        if (v >= 18 && v < 20 && !labState.titration.done) hint.textContent = '⚠️ 出现局部变色、摇动后消失 → 建议逐滴滴加';
+        else if (labState.titration.done) hint.textContent = '🎉 溶液恰好变为无色，到达滴定终点！';
+        else hint.textContent = '';
+      }
     }
   }
   refreshProgress();
