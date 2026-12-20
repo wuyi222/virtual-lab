@@ -6,6 +6,32 @@ import { REAGENTS, SOLIDS, applyPour, applySolid, applyIgnite, applyHeat, comput
 export const freeState = { done: false };
 setFreeMarker(() => { freeState.done = true; });
 
+// 高中经典实验任务（学生照着做，做完自动点亮）
+export const TASKS = [
+  { id: 'na_water', name: '钠与水的反应', icon: '🔥', steps: ['拿烧杯', '到水龙头接水', '从柜中拿「钠 Na」瓶', '把钠投入烧杯'], check: c => c.hasWater && c.metals.includes('na') },
+  { id: 'mg_burn', name: '镁条燃烧（耀眼白光）', icon: '✨', steps: ['从柜中拿「镁条 Mg」', '拿火柴', '用火柴点燃镁条瓶'], fire: 'mg' },
+  { id: 'fe_cuso4', name: '铁与硫酸铜置换', icon: '🟥', steps: ['拿烧杯', '倒入 CuSO₄ 溶液', '投入铁粉'], check: c => c.metals.includes('fe') && c.ions.includes('cu2+') },
+  { id: 'fe3_test', name: '检验 Fe³⁺（血红色）', icon: '🩸', steps: ['拿试管', '倒入 FeCl₃ 溶液', '滴入 KSCN 溶液'], check: c => c.ions.includes('fe3+') && c.ions.includes('scn-') },
+  { id: 'silver_mirror', name: '银镜反应', icon: '🪞', steps: ['拿试管', '倒入银氨溶液', '加入乙醛', '用酒精灯加热试管'], check: c => c.mirror },
+  { id: 'precip', name: 'Cu(OH)₂ 蓝色沉淀', icon: '🔵', steps: ['拿烧杯', '倒入 CuSO₄ 溶液', '加入 NaOH 溶液'], check: c => !!c.precip && c.precip.name.includes('Cu(OH)') },
+  { id: 'zn_hcl', name: '锌与盐酸制氢气', icon: '💨', steps: ['拿烧杯', '投入锌粒', '倒入稀盐酸'], check: c => c.metals.includes('zn') && c.acid > 0 },
+  { id: 'starch_iodine', name: '淀粉遇碘变蓝', icon: '💙', steps: ['拿烧杯', '倒入 KI 溶液', '加氯水（生成 I₂）', '加淀粉溶液'], check: c => c.ions.includes('i2') && c.ions.includes('starch') }
+];
+freeState.tasks = {};
+let onTaskDone = null;
+function checkTasks(pickables) {
+  for (const t of TASKS) {
+    if (freeState.tasks[t.id]) continue;
+    let done = false;
+    if (t.fire) done = pickables.some(p => p.solidType === t.fire && p.flameTime > 0);
+    else done = pickables.some(p => p.kind === 'container' && t.check(p.content));
+    if (done) {
+      freeState.tasks[t.id] = true;
+      if (onTaskDone) onTaskDone(t);
+    }
+  }
+}
+
 function std(color, opts = {}) {
   return new THREE.MeshStandardMaterial({ color, roughness: opts.roughness ?? 0.6, metalness: opts.metalness ?? 0.05, transparent: opts.transparent ?? false, opacity: opts.opacity ?? 1 });
 }
@@ -440,6 +466,7 @@ export function buildFreeLab(scene, world, offset) {
   // ---------- API ----------
   const api = {
     group, pickables,
+    setTaskCallback(fn) { onTaskDone = fn; },
     turnOnWater() {
       const f = pickables.find(p => p.id === 'faucet');
       if (f) { f.stream.visible = true; waterTimer = 6; }
@@ -463,6 +490,7 @@ export function buildFreeLab(scene, world, offset) {
       const r = applyPour(container.content, reagentItem.reagent);
       if (r.flame) container.content.flaming = 4;
       recolor(container);
+      checkTasks(pickables);
       return r;
     },
     dropSolid(container, solidItem) {
@@ -472,6 +500,7 @@ export function buildFreeLab(scene, world, offset) {
       solidItem.mesh.visible = false;
       solidItem.hidden = true;
       recolor(container);
+      checkTasks(pickables);
       return r;
     },
     ignite(item, container) {
@@ -485,14 +514,16 @@ export function buildFreeLab(scene, world, offset) {
         target = container;
         if (!key) return { text: '容器里没有可燃物。先把固体/金属放进去再用火柴点燃。' };
         const r = applyIgnite(container.content, key);
-        if (r.flame && r.flame !== 'none') { target.flameTime = 6; target.flameKind = r.flame; }
-        return { text: r.text, flame: r.flame };
+      if (r.flame && r.flame !== 'none') { target.flameTime = 6; target.flameKind = r.flame; }
+      checkTasks(pickables);
+      return { text: r.text, flame: r.flame };
       }
       if (!item.solidType) return { text: '火柴无法点燃这个。' };
       key = item.solidType;
       if (!item.burnable) return { text: `${item.name}不能燃烧。` };
       const r = applyIgnite(item.content || { ions: [], acid: 0, base: 0, indicator: null, solids: [], metals: [], hasWater: false }, key);
       if (r.flame && r.flame !== 'none') { item.flameTime = 6; item.flameKind = r.flame; }
+      checkTasks(pickables);
       return { text: r.text, flame: r.flame };
     },
     heat(container) {
@@ -500,6 +531,7 @@ export function buildFreeLab(scene, world, offset) {
       if (c.heating <= 0) c.heating = 12;
       const special = applyHeat(c);
       recolor(container);
+      checkTasks(pickables);
       return { text: special || `加热${container.name}，水开始沸腾，产生气泡`, bubbles: 1 };
     },
     update(dt) {

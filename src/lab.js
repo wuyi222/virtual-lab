@@ -3,7 +3,7 @@ import * as THREE from './vendor/three.module.js';
 
 export const labState = {
   electrolysis: { running: false, voltage: 3, catalyst: 'graphite', steps: {} },
-  circuit: { on: false, slider: 0.5, steps: {} },          // slider 0..1 -> 变阻器 0..20Ω
+  circuit: { on: false, slider: 0.5, resistor: 2, steps: {} },          // slider 0..1 -> 变阻器 0..20Ω
   titration: { volume: 0, done: false, mode: 'drop', streaming: false, shaking: 0, steps: {} },
   progress: { electrolysis: false, circuit: false, titration: false }
 };
@@ -361,7 +361,7 @@ function buildCircuit(scene) {
     group, interactives,
     update(dt) {
       const s = st();
-      const R = 2 + 20 * s.slider;
+      const R = s.resistor + 20 * s.slider;
       const I = s.on ? 3 / R : 0;
       const U = I * 2;
       // 灯泡
@@ -442,7 +442,7 @@ function buildTitration(scene) {
 
   // 锥形瓶
   const flask = new THREE.Group();
-  flask.position.set(-0.05, 1.0, -0.1);
+  flask.position.set(0.12, 1.0, -0.1);
   const body = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.19, 0.26, 24), glassMat());
   body.position.y = 0.13;
   const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, 0.12, 20, 1, true), glassMat());
@@ -453,6 +453,15 @@ function buildTitration(scene) {
   liquid.position.y = 0.05;
   flask.add(body, neck, rim, liquid);
   group.add(flask);
+
+  // 废液烧杯（台面边）
+  const wasteCup = new THREE.Group();
+  wasteCup.position.set(-0.7, 1.0, 0.25);
+  const wcBody = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.06, 0.12, 16, 1, true), glassMat());
+  const wcLiquid = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.052, 0.06, 16), std(0x9ab89a, { transparent: true, opacity: 0.85 }));
+  wcLiquid.position.y = -0.015;
+  wasteCup.add(wcBody, wcLiquid);
+  group.add(wasteCup);
 
   // 白纸
   const paper = box(0.4, 0.005, 0.32, 0xf5f5f0, { roughness: 0.8 });

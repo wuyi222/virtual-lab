@@ -313,11 +313,54 @@ export function buildCircuitRoom() {
   p2.position.set(2.6, 2.2, hw - 0.06);
   g.add(p2);
 
-  const cab = box(1.8, 2.0, 0.5, 0x6a5a44, { roughness: 0.55 });
-  cab.position.set(hw - 1.0, 1.0, -2.5);
-  g.add(cab);
-  const cabLabel = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.3), new THREE.MeshBasicMaterial({ map: makeCanvasTex(256, 64, (c) => { c.fillStyle = '#1a2a4a'; c.fillRect(0, 0, 256, 64); c.fillStyle = '#fff'; c.font = 'bold 30px "Microsoft YaHei",sans-serif'; c.textAlign = 'center'; c.fillText('元件柜', 128, 42); }) }));
-  cabLabel.position.set(hw - 1.0, 1.6, -2.24);
+  // 元件柜（开口式，带玻璃门与元件）
+  const cabG = new THREE.Group();
+  cabG.position.set(hw - 0.95, 0, -2.5);
+  const woodC2 = 0x6a5a44;
+  const cback = box(0.05, 2.0, 1.6, woodC2, { roughness: 0.55 });
+  cback.position.set(0.42, 1.0, 0);
+  const ctop = box(0.9, 0.05, 1.6, woodC2, { roughness: 0.55 });
+  ctop.position.set(0, 2.0, 0);
+  const cbot = box(0.9, 0.05, 1.6, woodC2, { roughness: 0.55 });
+  cbot.position.set(0, 0.03, 0);
+  const cs1 = box(0.9, 0.05, 0.05, woodC2);
+  cs1.position.set(0, 1.0, -0.775);
+  const cs2 = cs1.clone();
+  cs2.position.z = 0.775;
+  cabG.add(cback, ctop, cbot, cs1, cs2);
+  for (const sy of [0.7, 1.35]) {
+    const sh = box(0.82, 0.03, 1.5, 0x7a5a30);
+    sh.position.set(0, sy, 0);
+    cabG.add(sh);
+  }
+  const cglass = new THREE.Mesh(new THREE.PlaneGeometry(1.55, 1.9), new THREE.MeshPhysicalMaterial({ color: 0xd8e8f4, transparent: true, opacity: 0.18 }));
+  cglass.position.set(-0.42, 1.0, 0);
+  cglass.rotation.y = -Math.PI / 2;
+  cabG.add(cglass);
+  // 彩色环电阻 ×4
+  const ringCols = [[0x8a5a2a, 0x111111, 0xd03030, 0xc9a24a], [0x8a5a2a, 0x111111, 0x2a8a2a, 0xc9a24a], [0xd03030, 0x111111, 0x2a2a8a, 0xc9a24a], [0x2a8a2a, 0x2a2a8a, 0xd03030, 0xc9a24a]];
+  for (let i = 0; i < 4; i++) {
+    const bodyR = cyl(0.014, 0.014, 0.09, 0xd8c8a8);
+    bodyR.rotation.z = Math.PI / 2;
+    bodyR.position.set(-0.1, i < 2 ? 0.72 : 1.37, -0.5 + (i % 2) * 1.0);
+    cabG.add(bodyR);
+    for (let ring = 0; ring < 4; ring++) {
+      const rr = cyl(0.0155, 0.0155, 0.014, ringCols[i][ring]);
+      rr.rotation.z = Math.PI / 2;
+      rr.position.set(-0.1, i < 2 ? 0.72 : 1.37, -0.5 + (i % 2) * 1.0 + (ring - 1.5) * 0.026);
+      cabG.add(rr);
+    }
+  }
+  const bat = cyl(0.03, 0.03, 0.1, 0x2e7d46);
+  bat.rotation.z = Math.PI / 2;
+  bat.position.set(-0.1, 0.72, 0.2);
+  const led = new THREE.Mesh(new THREE.SphereGeometry(0.025, 10, 8), std(0xd03030, { emissive: 0xd03030, emissiveIntensity: 0.6 }));
+  led.position.set(-0.1, 1.37, 0.2);
+  cabG.add(bat, led);
+  g.add(cabG);
+  const cabLabel = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.26), new THREE.MeshBasicMaterial({ map: makeCanvasTex(256, 64, (c) => { c.fillStyle = '#1a2a4a'; c.fillRect(0, 0, 256, 64); c.fillStyle = '#fff'; c.font = 'bold 30px "Microsoft YaHei",sans-serif'; c.textAlign = 'center'; c.fillText('元件柜', 128, 42); }) }));
+  cabLabel.position.set(hw - 0.95, 2.2, -2.5);
+  cabLabel.rotation.y = -Math.PI / 2;
   g.add(cabLabel);
 
   return { group: g, spawn: [0, 1.62, hw - 2.2, 0], colliders: [
@@ -382,7 +425,27 @@ export function buildFreeRoom() {
   waste.position.set(hw - 0.6, 0.225, -hw + 0.8);
   g.add(waste);
 
-  return { group: g, spawn: [0, 1.62, -2.2, Math.PI], colliders: [
+  // 实验任务板（点击查看任务）
+  const boardTex = makeCanvasTex(640, 420, (c) => {
+    c.fillStyle = '#1d3a2f'; c.fillRect(0, 0, 640, 420);
+    c.strokeStyle = '#c9a24a'; c.lineWidth = 8; c.strokeRect(10, 10, 620, 400);
+    c.fillStyle = '#cfe8d8'; c.font = 'bold 42px "Microsoft YaHei",sans-serif'; c.textAlign = 'center';
+    c.fillText('实验任务板', 320, 62);
+    c.font = '26px "Microsoft YaHei",sans-serif';
+    c.fillText('1 钠与水反应      2 镁条燃烧', 320, 122);
+    c.fillText('3 铁置换铜        4 检验 Fe³⁺', 320, 172);
+    c.fillText('5 银镜反应        6 蓝色沉淀', 320, 222);
+    c.fillText('7 锌制氢气        8 淀粉遇碘', 320, 272);
+    c.fillStyle = '#ffd36e'; c.font = 'bold 30px "Microsoft YaHei",sans-serif';
+    c.fillText('点击黑板查看步骤并完成挑战', 320, 336);
+  });
+  const board = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.7), new THREE.MeshBasicMaterial({ map: boardTex }));
+  board.position.set(-hw + 0.06, 2.3, 1.2);
+  board.rotation.y = Math.PI / 2;
+  board.userData.__taskBoard = true;
+  g.add(board);
+
+  return { group: g, taskBoard: board, spawn: [0, 1.62, -2.2, Math.PI], colliders: [
     { minX: -hw + 0.35, maxX: hw - 0.35, minZ: -hw + 0.35, maxZ: -hw + 0.65 },
     { minX: -hw + 0.35, maxX: hw - 0.35, minZ: hw - 0.65, maxZ: hw - 0.35 },
     { minX: -hw + 0.35, maxX: -hw + 0.65, minZ: -hw + 0.35, maxZ: hw - 0.35 },

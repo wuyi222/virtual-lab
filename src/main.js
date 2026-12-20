@@ -2,7 +2,7 @@
 import * as THREE from './vendor/three.module.js';
 import * as CANNON from './vendor/cannon-es.js';
 import { buildLab, labState, completeStep } from './lab.js';
-import { buildFreeLab, freeState } from './freeLab.js';
+import { buildFreeLab, freeState, TASKS } from './freeLab.js';
 import { initAssistant } from './assistant.js';
 import { initPet2D } from './pet2d.js';
 import { buildElectrolysisRoom, buildCircuitRoom, buildTitrationRoom, buildFreeRoom } from './rooms.js';
@@ -79,6 +79,10 @@ roomDefs.free.group.add(freeLab.group);
 for (const p of freeLab.pickables) {
   p.mesh.traverse(o => { o.userData.__pickable = p; });
 }
+freeLab.setTaskCallback(t => {
+  showToast('🎉 任务完成：' + t.icon + ' ' + t.name + '！');
+  if (currentPanel === 'tasks') buildTasksBody();
+});
 // 全场景阴影
 scene.traverse(o => {
   if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; }
@@ -108,7 +112,7 @@ function switchRoom(id) {
   panelEl.classList.add('hidden');
   currentPanel = null;
   if (id !== 'free') openPanel(id);
-  else showToast('🔬 自由实验室：拿器材、配试剂、做反应！');
+  else { openPanel('freehelp'); showToast('🔬 自由实验室：看左侧任务板，照着步骤做实验！'); }
 }
 
 // ---------- 玩家 ----------
@@ -204,6 +208,7 @@ const center = new THREE.Vector2(0, 0);
 const promptEl = document.getElementById('prompt');
 const promptText = document.getElementById('prompt-text');
 let hoverInteractive = null, hoverPickable = null;
+let hoverTaskBoard = false;
 
 function raycast() {
   raycaster.setFromCamera(center, camera);
@@ -219,7 +224,12 @@ function raycast() {
     if (hoverInteractive) break;
   }
   hoverPickable = null;
+  hoverTaskBoard = false;
   if (!hoverInteractive && currentRoomId === 'free') {
+    if (roomDefs.free.taskBoard) {
+      const bhits = raycaster.intersectObject(roomDefs.free.taskBoard, true);
+      hoverTaskBoard = bhits.length > 0;
+    }
     const phits = raycaster.intersectObjects(freeLab.pickables.map(p => p.mesh).filter(m => m.visible && m !== (held ? held.mesh : null)), true);
     for (const h of phits) {
       let o = h.object;
@@ -230,7 +240,8 @@ function raycast() {
       if (hoverPickable) break;
     }
   }
-  if (hoverInteractive) { promptEl.classList.remove('hidden'); promptText.textContent = hoverInteractive.hint + '（点击 或 按 E）'; }
+  if (hoverTaskBoard) { promptEl.classList.remove('hidden'); promptText.textContent = '📋 实验任务板 · 点击查看任务步骤'; }
+  else if (hoverInteractive) { promptEl.classList.remove('hidden'); promptText.textContent = hoverInteractive.hint + '（点击 或 按 E）'; }
   else if (hoverPickable) {
     promptEl.classList.remove('hidden');
     if (held) {
@@ -331,6 +342,7 @@ function doPourOrDrop(target) {
 }
 
 function handleClick() {
+  if (hoverTaskBoard) { openPanel('tasks'); return; }
   if (hoverInteractive && hoverInteractive.onClick) {
     const r = hoverInteractive.onClick();
     if (r && r.panel) openPanel(r.panel);
@@ -399,6 +411,7 @@ function openPanel(id) {
   document.exitPointerLock && document.exitPointerLock();
   if (id === 'knowledge') buildKnowledgeBody();
   else if (id === 'freehelp') buildFreeHelpBody();
+  else if (id === 'tasks') buildTasksBody();
   else if (expMap[id]) {
     panelTitle.textContent = '🧪 ' + expMap[id].name;
     completeStep(id, 'read');
@@ -467,6 +480,22 @@ function buildFreeHelpBody() {
   <div class="note">⚠️ 反应现象为教学演示（颜色/气泡定性示意），非真实定量数据。</div>`;
 }
 
+function buildTasksBody() {
+  panelTitle.textContent = '📋 实验任务板（照着做，做完自动点亮）';
+  let html = `<p style="color:#9fb4ff;font-size:12.5px">操作要领：点击/E 拿起器材和试剂 → 手持试剂对准容器按 E 倒入/放入 → 火柴对准可燃物按 E 点燃 → 酒精灯对准容器按 E 加热。</p>`;
+  let doneCount = 0;
+  for (const t of TASKS) {
+    const done = !!freeState.tasks[t.id];
+    if (done) doneCount++;
+    html += `<div class="quiz-item" style="${done ? 'border:1px solid rgba(125,255,176,.5)' : ''}">
+      <b>${done ? '✅' : t.icon} ${esc(t.name)}</b>
+      <ul>${t.steps.map((s, i) => `<li style="${done ? 'color:#7dffb0' : ''}">${i + 1}. ${esc(s)}</li>`).join('')}</ul>
+    </div>`;
+  }
+  html = `<div class="reading">完成进度 <b>${doneCount}/${TASKS.length}</b></div>` + html;
+  panelBody.innerHTML = html;
+}
+
 function buildPanelBody(id) {
   const exp = expMap[id];
   let html = `<div id="step-guide">${stepsHtml(id)}</div>`;
@@ -487,6 +516,7 @@ function buildPanelBody(id) {
       <input type="range" id="ctl-voltage" min="1.5" max="6" step="0.1" value="${labState.electrolysis.voltage}">
       <div class="btn-row"><button class="pbtn" id="ctl-run">${labState.electrolysis.running ? '⏹ 停止电解' : '▶ 开始电解'}</button></div>
       <div class="reading">电流表 <b id="ctl-amp">0.00 A</b></div>
+      <div class="reading">催化剂电阻 <b id="ctl-cres">6.0 Ω</b></div>
       <div class="reading">状态 <b id="ctl-status">${labState.electrolysis.running ? '电解中' : '待机'}</b></div>`;
   } else if (id === 'circuit') {
     html += `
@@ -494,6 +524,14 @@ function buildPanelBody(id) {
       <div class="btn-row"><button class="pbtn alt" id="ctl-switch">${labState.circuit.on ? '断开开关' : '闭合开关'}</button></div>
       <label>滑动变阻器滑片</label>
       <input type="range" id="ctl-slider" min="0" max="1" step="0.01" value="${labState.circuit.slider}">
+      <label>更换定值电阻</label>
+      <select id="ctl-resistor">
+        <option value="2" ${labState.circuit.resistor === 2 ? 'selected' : ''}>2 Ω（小电阻 · 灯泡亮）</option>
+        <option value="5" ${labState.circuit.resistor === 5 ? 'selected' : ''}>5 Ω</option>
+        <option value="20" ${labState.circuit.resistor === 20 ? 'selected' : ''}>20 Ω</option>
+        <option value="100" ${labState.circuit.resistor === 100 ? 'selected' : ''}>100 Ω（大电阻 · 灯泡暗）</option>
+      </select>
+      <div class="reading">电路总电阻 <b id="ctl-rtotal">${(labState.circuit.resistor + 20 * labState.circuit.slider).toFixed(1)} Ω</b></div>
       <div class="reading">电流表 <b id="ctl-amp">0.00 A</b></div>
       <div class="reading">电压表 <b id="ctl-volt">0.00 V</b></div>`;
   } else if (id === 'titration') {
@@ -550,6 +588,8 @@ function bindPanelControls(id) {
       sw.textContent = labState.circuit.on ? '断开开关' : '闭合开关';
     });
     range.addEventListener('input', () => { labState.circuit.slider = parseFloat(range.value); completeStep('circuit', 'drag_slider'); });
+    const res = panelBody.querySelector('#ctl-resistor');
+    if (res) res.addEventListener('change', () => { labState.circuit.resistor = parseFloat(res.value); });
   } else if (id === 'titration') {
     const stream = panelBody.querySelector('#ctl-stream');
     const drop = panelBody.querySelector('#ctl-drop');
@@ -604,15 +644,20 @@ function refreshPanelReadings() {
       const c = { graphite: 6, nickel: 3, platinum: 1.5 }[labState.electrolysis.catalyst];
       const I = labState.electrolysis.running ? labState.electrolysis.voltage / c : 0;
       el.textContent = I.toFixed(2) + ' A';
+      const cres = panelBody.querySelector('#ctl-cres');
+      if (cres) cres.textContent = c.toFixed(1) + ' Ω';
       const st = panelBody.querySelector('#ctl-status');
       if (st) st.textContent = labState.electrolysis.running ? '电解中' : '待机';
     }
   } else if (currentPanel === 'circuit') {
     const el = panelBody.querySelector('#ctl-amp');
     if (el) {
-      const I = labState.circuit.on ? 3 / (2 + 20 * labState.circuit.slider) : 0;
+      const R = labState.circuit.resistor + 20 * labState.circuit.slider;
+      const I = labState.circuit.on ? 3 / R : 0;
       el.textContent = I.toFixed(2) + ' A';
       panelBody.querySelector('#ctl-volt').textContent = (I * 2).toFixed(2) + ' V';
+      const rt = panelBody.querySelector('#ctl-rtotal');
+      if (rt) rt.textContent = R.toFixed(1) + ' Ω';
     }
   } else if (currentPanel === 'titration') {
     const v = labState.titration.volume;
