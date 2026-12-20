@@ -125,7 +125,7 @@ export function buildFreeLab(scene, world, offset) {
 
   // 灭火器（可拾取，按 F 喷射）
   const ext = new THREE.Group();
-  ext.position.set(5.6, 0, -0.6);
+  ext.position.set(3.2, 0, -0.4);
   const extBodyM = cyl(0.09, 0.09, 0.55, 0xd03030, { roughness: 0.45 });
   extBodyM.position.y = 0.32;
   const extValve = cyl(0.045, 0.05, 0.08, 0x333333, { metalness: 0.6 });
@@ -147,7 +147,7 @@ export function buildFreeLab(scene, world, offset) {
   extNozzle.rotation.z = 0.55;
   ext.add(extBodyM, extValve, extH1, extH2, extGauge, extHose, extNozzle);
   group.add(ext);
-  pickables.push({ id: 'extinguisher', name: '灭火器', kind: 'extinguisher', isExt: true, mesh: ext, body: null, noBody: true, home: new THREE.Vector3(5.6, 0, -0.6) });
+  pickables.push({ id: 'extinguisher', name: '灭火器', kind: 'extinguisher', isExt: true, mesh: ext, body: null, noBody: true, home: new THREE.Vector3(3.2, 0, -0.4) });
 
   // ---------- 器材架 ×2（容器类）----------
   function buildRack(x) {

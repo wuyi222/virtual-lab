@@ -470,9 +470,15 @@ export function buildFreeRoom() {
   p.position.set(-2.6, 2.2, hw - 0.06);
   g.add(p);
 
-  const waste = cyl(0.22, 0.18, 0.45, 0x3a6a9a, { roughness: 0.5 });
-  waste.position.set(hw - 0.6, 0.225, -hw + 0.8);
-  g.add(waste);
+  // 废液缸（白色陶瓷 + 标签）
+  const waste = cyl(0.24, 0.19, 0.5, 0xeef2f6, { roughness: 0.4 });
+  waste.position.set(hw - 0.7, 0.25, -hw + 0.9);
+  const wasteRim = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.02, 8, 24), std(0xd8e0e8, { roughness: 0.3 }));
+  wasteRim.rotation.x = Math.PI / 2;
+  wasteRim.position.set(hw - 0.7, 0.5, -hw + 0.9);
+  const wasteLabel = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.14), new THREE.MeshBasicMaterial({ map: makeCanvasTex(160, 44, (c) => { c.fillStyle = '#2a5a9e'; c.fillRect(0, 0, 160, 44); c.fillStyle = '#fff'; c.font = 'bold 22px "Microsoft YaHei",sans-serif'; c.textAlign = 'center'; c.fillText('废液缸', 80, 30); }) }));
+  wasteLabel.position.set(hw - 0.7, 0.42, -hw + 0.71);
+  g.add(waste, wasteRim, wasteLabel);
 
   // 实验任务板（点击查看任务）
   const boardTex = makeCanvasTex(640, 420, (c) => {
