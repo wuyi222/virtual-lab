@@ -542,6 +542,7 @@ export function buildLab(scene) {
   titr.group.position.set(0, 0, -2.5);
   return {
     interactives,
+    interactivesByRoom: { electrolysis: elec.interactives, circuit: cir.interactives, titration: titr.interactives },
     groups: { electrolysis: elec.group, circuit: cir.group, titration: titr.group },
     update(dt) { elec.update(dt); cir.update(dt); titr.update(dt); },
     titrate() { titr.addDrop(); },

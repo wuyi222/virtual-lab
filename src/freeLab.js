@@ -343,7 +343,7 @@ export function buildFreeLab(scene, world, offset) {
   stream.visible = false;
   sinkGroup.add(faucetBase, faucetArm, spout, stream);
   group.add(sinkGroup);
-  pickables.push({ id: 'faucet', name: '水龙头', kind: 'faucet', mesh: spout, body: null, noBody: true, stream });
+  pickables.push({ id: 'faucet', name: '水龙头', kind: 'faucet', mesh: sinkGroup, body: null, noBody: true, stream });
   let waterTimer = 0;
   const splashPool = [];
   for (let i = 0; i < 26; i++) {

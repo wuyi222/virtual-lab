@@ -208,7 +208,8 @@ let hoverInteractive = null, hoverPickable = null;
 function raycast() {
   raycaster.setFromCamera(center, camera);
   hoverInteractive = null;
-  const ihits = raycaster.intersectObjects(lab.interactives.map(i => i.mesh), true);
+  const curInts = (lab.interactivesByRoom[currentRoomId] || lab.interactives).map(i => i.mesh);
+  const ihits = raycaster.intersectObjects(curInts, true);
   for (const h of ihits) {
     let o = h.object;
     while (o) {
@@ -713,9 +714,9 @@ function loop() {
     const fwd = new THREE.Vector3();
     camera.getWorldDirection(fwd);
     const hp = held.mesh.position;
-    const targetX = camera.position.x + fwd.x * 1.5;
-    const targetY = camera.position.y + fwd.y * 1.5 - 0.28;
-    const targetZ = camera.position.z + fwd.z * 1.5;
+    const targetX = player.pos.x + fwd.x * 1.5;
+    const targetY = player.pos.y + fwd.y * 1.5 - 0.28;
+    const targetZ = player.pos.z + fwd.z * 1.5;
     hp.x += (targetX - hp.x) * Math.min(1, dt * 10);
     hp.y += (targetY - hp.y) * Math.min(1, dt * 10);
     hp.z += (targetZ - hp.z) * Math.min(1, dt * 10);
