@@ -9,7 +9,7 @@ setFreeMarker(() => { freeState.done = true; });
 // 高中经典实验任务（学生照着做，做完自动点亮）
 export const TASKS = [
   { id: 'na_water', name: '钠与水的反应', icon: '🔥', steps: ['拿烧杯', '到水龙头接水', '从柜中拿「钠 Na」瓶', '把钠投入烧杯'], check: c => c.hasWater && c.metals.includes('na') },
-  { id: 'mg_burn', name: '镁条燃烧（耀眼白光）', icon: '✨', steps: ['从柜中拿「镁条 Mg」', '拿火柴', '用火柴点燃镁条瓶'], fire: 'mg' },
+  { id: 'mg_burn', name: '镁条燃烧（耀眼白光）', icon: '✨', steps: ['拿镊子', '用镊子夹取镁条', '放入蒸发皿', '拿火柴点燃蒸发皿'], fire: 'mg' },
   { id: 'fe_cuso4', name: '铁与硫酸铜置换', icon: '🟥', steps: ['拿烧杯', '倒入 CuSO₄ 溶液', '投入铁粉'], check: c => c.metals.includes('fe') && c.ions.includes('cu2+') },
   { id: 'fe3_test', name: '检验 Fe³⁺（血红色）', icon: '🩸', steps: ['拿试管', '倒入 FeCl₃ 溶液', '滴入 KSCN 溶液'], check: c => c.ions.includes('fe3+') && c.ions.includes('scn-') },
   { id: 'silver_mirror', name: '银镜反应', icon: '🪞', steps: ['拿试管', '倒入银氨溶液', '加入乙醛', '用酒精灯加热试管'], check: c => c.mirror },
@@ -23,7 +23,7 @@ function checkTasks(pickables) {
   for (const t of TASKS) {
     if (freeState.tasks[t.id]) continue;
     let done = false;
-    if (t.fire) done = pickables.some(p => p.solidType === t.fire && p.flameTime > 0);
+    if (t.fire) done = pickables.some(p => p.kind === 'container' && p.content.solids.includes(t.fire) && p.flameTime > 0);
     else done = pickables.some(p => p.kind === 'container' && t.check(p.content));
     if (done) {
       freeState.tasks[t.id] = true;
@@ -106,6 +106,19 @@ export function buildFreeLab(scene, world, offset) {
   matchBox.add(mbox);
   group.add(matchBox);
   pickables.push({ id: 'match', name: '火柴', kind: 'match', isMatch: true, mesh: matchBox, body: null, noBody: true });
+
+  // 镊子（夹取固体）
+  const tweezers = new THREE.Group();
+  tweezers.position.set(-0.5, 0.98, 2.55);
+  const tw1 = box(0.012, 0.02, 0.16, 0xb8bcc8, { metalness: 0.7 });
+  tw1.position.set(-0.012, 0, 0);
+  const tw2 = tw1.clone();
+  tw2.position.x = 0.012;
+  const tipBall = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 8), std(0xd0d0d0, { roughness: 0.5 }));
+  tipBall.visible = false;
+  tweezers.add(tw1, tw2, tipBall);
+  group.add(tweezers);
+  pickables.push({ id: 'tweezers', name: '镊子', kind: 'tool', isTweezers: true, mesh: tweezers, body: null, noBody: true, heldSolid: null, tipBall });
 
   // ---------- 器材架 ×2（容器类）----------
   function buildRack(x) {
@@ -200,7 +213,7 @@ export function buildFreeLab(scene, world, offset) {
     const mirror = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.078, 0.1, 20, 1, true), new THREE.MeshStandardMaterial({ color: 0xe8e8ee, metalness: 0.9, roughness: 0.15, side: THREE.DoubleSide }));
     mirror.position.y = -0.01;
     b.add(glass, liquid, precip, mirror);
-    register(makeContainer({ name: '烧杯', mesh: b, liquidMesh: liquid, precipMesh: precip, mirrorMesh: mirror, size: [0.09, 0.08, 0.09] }), new THREE.Vector3(-4.4 + i * 0.26, 0.62, 2.62));
+    register(makeContainer({ name: '烧杯', mesh: b, liquidMesh: liquid, precipMesh: precip, mirrorMesh: mirror, size: [0.09, 0.08, 0.09] }), new THREE.Vector3(-4.44 + i * 0.22, 0.62, 2.5));
   }
   // 锥形瓶 ×2
   for (let i = 0; i < 2; i++) {
@@ -214,7 +227,7 @@ export function buildFreeLab(scene, world, offset) {
     const precip = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.08, 0.03, 18), std(0xffffff));
     precip.position.y = 0.03;
     f.add(bodyM, neck, liquid, precip);
-    register(makeContainer({ name: '锥形瓶', mesh: f, liquidMesh: liquid, precipMesh: precip, size: [0.1, 0.12, 0.1] }), new THREE.Vector3(-4.4 + i * 0.5, 0.62, 2.42));
+    register(makeContainer({ name: '锥形瓶', mesh: f, liquidMesh: liquid, precipMesh: precip, size: [0.1, 0.12, 0.1] }), new THREE.Vector3(-5.05 + i * 0.3, 0.62, 2.5));
   }
   // 量筒
   {
@@ -518,6 +531,9 @@ export function buildFreeLab(scene, world, offset) {
     ignite(item, container) {
       // 火柴点燃：固体瓶或容器（容器内有固体/金属时）
       let target = item, key = null;
+      if (!container) {
+        return { text: '⚠️ 不能用火柴直接点燃整瓶药品！先用镊子夹取固体放入蒸发皿/烧杯，再点燃容器。' };
+      }
       if (container) {
         const c = container.content;
         const sol = c.solids[c.solids.length - 1];
@@ -537,6 +553,20 @@ export function buildFreeLab(scene, world, offset) {
       if (r.flame && r.flame !== 'none') { item.flameTime = 6; item.flameKind = r.flame; }
       checkTasks(pickables);
       return { text: r.text, flame: r.flame };
+    },
+    tweezePick(tweezers, solidBottle) {
+      tweezers.heldSolid = solidBottle.solidType;
+      tweezers.tipBall.visible = true;
+      tweezers.tipBall.material.color.setHex(SOLIDS[solidBottle.solidType].color);
+      return { text: `🔬 用镊子夹取了一块${SOLIDS[solidBottle.solidType].name}（对准蒸发皿/烧杯按 E 放入）` };
+    },
+    tweezeDrop(container, solidKey) {
+      const r = applySolid(container.content, solidKey);
+      if (r.flame) container.content.flaming = 4;
+      if (r.gas) container.content.gassing = 4;
+      recolor(container);
+      checkTasks(pickables);
+      return r;
     },
     heat(container) {
       const c = container.content;

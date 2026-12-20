@@ -256,6 +256,8 @@ function raycast() {
     if (held) {
       if (hoverPickable.kind === 'faucet' && held.kind === 'container') promptText.textContent = `用${held.name}接水（点击/E）`;
       else if (held.isMatch && (hoverPickable.kind === 'solid' || hoverPickable.kind === 'container')) promptText.textContent = `用火柴点燃${hoverPickable.name}（点击/E）`;
+      else if (held.isTweezers && hoverPickable.kind === 'solid') promptText.textContent = `用镊子夹取${hoverPickable.name}（点击/E）`;
+      else if (held.isTweezers && hoverPickable.kind === 'container') promptText.textContent = held.heldSolid ? `将夹取的固体放入${hoverPickable.name}（点击/E）` : '镊子是空的 · 先对准固体瓶夹取';
       else if (hoverPickable.kind === 'container' && (held.kind === 'reagent' || held.kind === 'solid' || held.isLamp)) {
         promptText.textContent = held.isLamp ? `用酒精灯加热${hoverPickable.name}（点击/E）` : `将${held.name}加入${hoverPickable.name}（点击/E）`;
       } else promptText.textContent = `放置 ${held.name}（点击/E）`;
@@ -338,6 +340,24 @@ function doPourOrDrop(target) {
       showToast(r.text);
     } else {
       dropHeld(true);
+    }
+    return;
+  }
+  if (held && held.isTweezers) {
+    if (target.kind === 'solid') {
+      const r = freeLab.tweezePick(held, target);
+      showToast(r.text);
+    } else if (target.kind === 'container') {
+      if (held.heldSolid) {
+        const r = freeLab.tweezeDrop(target, held.heldSolid);
+        showToast(r.text);
+        held.heldSolid = null;
+        held.tipBall.visible = false;
+      } else {
+        showToast('镊子里没有夹取物。先对准固体瓶按 E 夹取。');
+      }
+    } else {
+      dropHeld(false);
     }
     return;
   }
