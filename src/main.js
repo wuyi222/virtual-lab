@@ -69,6 +69,7 @@ for (const p of freeLab.pickables) {
 // ---------- 房间切换 ----------
 let currentRoomId = 'electrolysis';
 let colliders = roomDefs.electrolysis.colliders;
+let roomOffset = new THREE.Vector3(-9, 0, -9);
 roomDefs.circuit.group.visible = false;
 roomDefs.titration.group.visible = false;
 roomDefs.free.group.visible = false;
@@ -83,6 +84,7 @@ function switchRoom(id) {
     player.pos.set(s[0], s[1], s[2]);
     player.yaw = 0; player.pitch = 0;
   }
+  roomOffset.copy(roomDefs[id].group.position);
   panelEl.classList.add('hidden');
   currentPanel = null;
   if (id !== 'free') openPanel(id);
@@ -641,7 +643,7 @@ function move(dt) {
   const dz = (-cos * f - sin * s) * SPEED * dt;
   player.pos.x += dx; collide(player.pos);
   player.pos.z += dz; collide(player.pos);
-  camera.position.copy(player.pos);
+  camera.position.copy(player.pos).add(roomOffset);
   camera.rotation.y = player.yaw;
   camera.rotation.x = player.pitch;
 }

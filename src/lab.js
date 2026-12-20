@@ -92,6 +92,17 @@ function screenTexture() {
   return t;
 }
 
+function makeSmallLabel(text) {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 52;
+  const g = c.getContext('2d');
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, 128, 52);
+  g.strokeStyle = '#2a4a8a'; g.lineWidth = 3; g.strokeRect(2, 2, 124, 48);
+  g.fillStyle = '#1a2a4a'; g.font = 'bold 20px sans-serif'; g.textAlign = 'center';
+  g.fillText(text, 64, 34);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
 // ---------- 实验台底座 ----------
 function buildTable(x, z, w = 2.4, d = 1.1) {
   const g = new THREE.Group();
@@ -115,6 +126,24 @@ function buildElectrolysis(scene) {
   // 水槽
   const tank = box(0.92, 0.42, 0.56, 0x9fd8ff, { transparent: true, opacity: 0.18, roughness: 0.05 });
   tank.position.set(0, 1.32, 0); group.add(tank);
+  // 水槽底座与边框
+  const tankBase = box(1.0, 0.05, 0.64, 0x2b2f36, { roughness: 0.5 });
+  tankBase.position.set(0, 1.08, 0);
+  group.add(tankBase);
+  for (const [bx, bz, bw, bd] of [[0, -0.29, 0.96, 0.03], [0, 0.29, 0.96, 0.03], [-0.47, 0, 0.03, 0.6], [0.47, 0, 0.03, 0.6]]) {
+    const edge = box(bw, 0.05, bd, 0xd8d8d8, { roughness: 0.4 });
+    edge.position.set(bx, 1.55, bz);
+    group.add(edge);
+  }
+  const tankLabel = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.13), new THREE.MeshBasicMaterial({ map: makeSmallLabel('H₂O 电解槽') }));
+  tankLabel.position.set(0, 1.3, 0.285);
+  group.add(tankLabel);
+  // 电极夹
+  for (const cx of [-0.22, 0.22]) {
+    const clampBase = box(0.05, 0.03, 0.09, 0x555b66, { metalness: 0.5 });
+    clampBase.position.set(cx, 1.72, 0);
+    group.add(clampBase);
+  }
   const water = box(0.86, 0.02, 0.5, 0x4d9be6, { transparent: true, opacity: 0.75, roughness: 0.1 });
   water.position.set(0, 1.47, 0); group.add(water);
   const waterTop = 1.47;
@@ -149,6 +178,14 @@ function buildElectrolysis(scene) {
   const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.46), new THREE.MeshBasicMaterial({ map: screenTex }));
   screen.rotation.y = Math.PI / 2; screen.position.set(0.96, 1.07, 0);
   group.add(psu, screen);
+  // 旋钮 + 屏幕边框
+  const knob = cyl(0.032, 0.032, 0.04, 0x444a55, { metalness: 0.5 });
+  knob.rotation.x = Math.PI / 2;
+  knob.position.set(0.6, 1.26, 0);
+  const screenFrame = box(0.34, 0.5, 0.02, 0x333a45, { roughness: 0.4 });
+  screenFrame.rotation.y = Math.PI / 2;
+  screenFrame.position.set(0.97, 1.07, 0);
+  group.add(knob, screenFrame);
 
   // 导线
   group.add(wire([[0.72, 1.0, 0], [0.72, 1.25, 0], [0.3, 1.25, 0], [0.3, 1.3, 0], [0.22, 1.3, 0]]).mesh);
@@ -223,6 +260,24 @@ function buildCircuit(scene) {
   const battery = box(0.18, 0.11, 0.3, 0x2e7d46, { roughness: 0.5 });
   battery.position.set(-0.85, 1.05, 0);
   group.add(battery);
+  // 面包板（带插孔）
+  const bb = box(0.42, 0.04, 0.2, 0xf2f2f2, { roughness: 0.5 });
+  bb.position.set(-0.85, 1.05, 0.42);
+  const bbTex = (() => {
+    const c = document.createElement('canvas'); c.width = 128; c.height = 64;
+    const g = c.getContext('2d');
+    g.fillStyle = '#f2f2f2'; g.fillRect(0, 0, 128, 64);
+    g.fillStyle = '#8a93a8';
+    for (let r = 0; r < 5; r++) for (let col = 0; col < 12; col++) {
+      g.beginPath(); g.arc(12 + col * 9.6, 10 + r * 11, 2.6, 0, 7); g.fill();
+    }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  })();
+  const bbTop = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.2), new THREE.MeshBasicMaterial({ map: bbTex }));
+  bbTop.rotation.x = -Math.PI / 2;
+  bbTop.position.set(-0.85, 1.071, 0.42);
+  group.add(bb, bbTop);
 
   // 开关（点击切换）
   const sw = new THREE.Group();
@@ -345,6 +400,10 @@ function buildTitration(scene) {
   const clamp = box(0.05, 0.1, 0.05, 0x555b66, { metalness: 0.5 });
   clamp.position.set(0.12, 1.78, -0.2);
   group.add(standBase, standPole, standArm, clamp);
+  // 蝴蝶夹
+  const butterfly = box(0.1, 0.03, 0.05, 0x7a8494, { metalness: 0.5 });
+  butterfly.position.set(0.12, 1.66, -0.2);
+  group.add(butterfly);
 
   // 滴定管
   const burette = new THREE.Group();
@@ -356,6 +415,29 @@ function buildTitration(scene) {
   const stopcock = box(0.07, 0.022, 0.09, 0xc9c9c9, { metalness: 0.5 });
   stopcock.position.y = -0.24;
   burette.add(tubeGlass, liquidTube, tip, stopcock);
+  // 刻度条（0-25mL，贴在管前）
+  const scaleTex = (() => {
+    const c = document.createElement('canvas'); c.width = 64; c.height = 512;
+    const g = c.getContext('2d');
+    g.fillStyle = 'rgba(255,255,255,0.9)'; g.fillRect(0, 0, 64, 512);
+    g.strokeStyle = '#1a2438';
+    for (let i = 0; i <= 25; i++) {
+      const y = 20 + i * 18.6;
+      g.lineWidth = 2;
+      g.beginPath(); g.moveTo(30, y); g.lineTo(46, y); g.stroke();
+      if (i % 5 === 0) {
+        g.lineWidth = 3;
+        g.beginPath(); g.moveTo(22, y); g.lineTo(50, y); g.stroke();
+        g.fillStyle = '#1a2438'; g.font = 'bold 13px sans-serif';
+        g.fillText(String(i), 8, y + 4);
+      }
+    }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  })();
+  const scalePlane = new THREE.Mesh(new THREE.PlaneGeometry(0.055, 0.46), new THREE.MeshBasicMaterial({ map: scaleTex, transparent: true }));
+  scalePlane.position.set(0, 0.05, 0.034);
+  burette.add(scalePlane);
   group.add(burette);
 
   // 锥形瓶

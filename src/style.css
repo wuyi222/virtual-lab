@@ -40,8 +40,11 @@ canvas#scene { display:block; width:100%; height:100%; }
 
 /* 桌宠气泡 */
 #pet2d { position:fixed; left:12px; top:60px; z-index:8; }
-#pet2d-canvas { display:block; cursor:pointer; filter:drop-shadow(0 4px 12px rgba(122,168,255,.45)); }
-#pet2d-bubble { position:absolute; left:116px; top:12px; max-width:230px; background:#fff; color:#1a2438; border-radius:14px; padding:9px 12px; font-size:12.5px; line-height:1.5; box-shadow:0 4px 16px rgba(0,0,0,.5); cursor:pointer; word-break:break-word; }
+#pet2d-img { display:block; width:108px; height:108px; border-radius:50%; object-fit:cover; cursor:pointer; border:3px solid rgba(255,255,255,.9); background:#fff; box-shadow:0 4px 14px rgba(122,168,255,.55); animation:pet-bob 3s ease-in-out infinite; }
+#pet2d-img.talking { animation:pet-talk .35s ease-in-out infinite; }
+@keyframes pet-bob { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-6px); } }
+@keyframes pet-talk { 0%,100% { transform:translateY(0) scale(1); } 50% { transform:translateY(-3px) scale(1.06); } }
+#pet2d-bubble { position:absolute; left:112px; top:12px; max-width:230px; background:#fff; color:#1a2438; border-radius:14px; padding:9px 12px; font-size:12.5px; line-height:1.5; box-shadow:0 4px 16px rgba(0,0,0,.5); cursor:pointer; word-break:break-word; }
 #pet2d-bubble::after { content:''; position:absolute; left:-8px; top:18px; border:8px solid transparent; border-right-color:#fff; border-left:0; }
 
 /* 步骤引导 */
