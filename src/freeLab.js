@@ -365,6 +365,11 @@ export function buildFreeLab(scene, world, offset) {
       register(bottle, new THREE.Vector3(cabX - lx, ly, 5.2));
       bottle.mesh.rotation.y = Math.PI;
       if (bottle.body) bottle.body.quaternion.setFromEuler(0, Math.PI, 0);
+      // 名牌（层板前沿，朝房内）
+      const namePlate = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.07), new THREE.MeshBasicMaterial({ map: makeLabel(item.name, '#1a2a4a', '#ffffff', true) }));
+      namePlate.rotation.y = Math.PI;
+      namePlate.position.set(cabX - lx, shelfYs[r] + 0.012, 5.14);
+      group.add(namePlate);
     }
     // 铭牌（朝房内）
     const cabLabel = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.24), new THREE.MeshBasicMaterial({ map: makeLabel('化学试剂柜', '#1a2a4a', '#ffffff') }));
