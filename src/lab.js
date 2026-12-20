@@ -294,7 +294,8 @@ function buildCircuit(scene) {
   function setSwitch(on) {
     st().on = on;
     swLever.rotation.x = on ? -0.55 : 0.55;
-    if (on) labState.progress.circuit = true;
+    if (on) { labState.progress.circuit = true; completeStep('circuit', 'close_switch'); }
+    else completeStep('circuit', 'open_switch');
   }
   interactives.push({ mesh: swLever, hint: '开关 · 点击闭合/断开', onClick: () => { setSwitch(!st().on); return null; } });
   interactives.push({ mesh: rheo, hint: '滑动变阻器 · 点击打开控制面板', onClick: () => ({ panel: 'circuit' }) });
@@ -398,6 +399,8 @@ function buildTitration(scene) {
     if (st().volume >= 20) { st().done = true; st().streaming = false; labState.progress.titration = true; return; }
     st().volume += 0.5;
     if (st().volume >= 20) { st().done = true; st().streaming = false; labState.progress.titration = true; }
+    completeStep('titration', 'drip');
+    if (st().volume >= 18) completeStep('titration', 'careful');
     const d = new THREE.Mesh(new THREE.SphereGeometry(0.014, 6, 6), std(0xbfe0ff, { transparent: true, opacity: 0.9 }));
     d.position.set(0.12, 1.95, -0.2);
     group.add(d);

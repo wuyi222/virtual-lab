@@ -74,14 +74,15 @@ roomDefs.titration.group.visible = false;
 roomDefs.free.group.visible = false;
 
 function switchRoom(id) {
-  if (id === currentRoomId) return;
   if (held) dropHeld(false);
-  for (const [rid, def] of Object.entries(roomDefs)) def.group.visible = (rid === id);
-  currentRoomId = id;
-  colliders = roomDefs[id].colliders;
-  const s = roomDefs[id].spawn;
-  player.pos.set(s[0], s[1], s[2]);
-  player.yaw = 0; player.pitch = 0;
+  if (id !== currentRoomId) {
+    for (const [rid, def] of Object.entries(roomDefs)) def.group.visible = (rid === id);
+    currentRoomId = id;
+    colliders = roomDefs[id].colliders;
+    const s = roomDefs[id].spawn;
+    player.pos.set(s[0], s[1], s[2]);
+    player.yaw = 0; player.pitch = 0;
+  }
   panelEl.classList.add('hidden');
   currentPanel = null;
   if (id !== 'free') openPanel(id);
@@ -650,12 +651,17 @@ function loop() {
   requestAnimationFrame(loop);
   const dt = Math.min(clock.getDelta(), 0.05);
 
-  physAcc += dt;
-  while (physAcc >= FIXED) { world.step(FIXED); physAcc -= FIXED; }
+  // 物理仅在自由实验室房间运行（离开后物品不再乱动）
+  if (currentRoomId === 'free') {
+    physAcc += dt;
+    while (physAcc >= FIXED) { world.step(FIXED); physAcc -= FIXED; }
+    freeLab.update(dt);
+  } else {
+    physAcc = 0;
+  }
 
   if (started) move(dt);
   lab.update(dt);
-  freeLab.update(dt);
 
   // 电解观察步骤（运行 3 秒后完成）
   if (labState.electrolysis.running) {
