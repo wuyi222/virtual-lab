@@ -203,7 +203,7 @@ export function buildFreeLab(scene, world, offset) {
     const mirror = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.09, 12, 1, true), new THREE.MeshStandardMaterial({ color: 0xe8e8ee, metalness: 0.9, roughness: 0.15, side: THREE.DoubleSide }));
     mirror.position.y = -0.05;
     t.add(tube, liquid, precip, mirror);
-    register(makeContainer({ name: '试管', mesh: t, liquidMesh: liquid, precipMesh: precip, mirrorMesh: mirror, size: [0.03, 0.12, 0.03] }), new THREE.Vector3(-5.2 + i * 0.15, 0.62, 2.62));
+    register(makeContainer({ name: '试管', mesh: t, liquidMesh: liquid, precipMesh: precip, mirrorMesh: mirror, size: [0.03, 0.12, 0.03] }), new THREE.Vector3(-5.2 + i * 0.15, 0.685, 2.62));
   }
   // 烧杯 ×2
   for (let i = 0; i < 2; i++) {
@@ -216,7 +216,7 @@ export function buildFreeLab(scene, world, offset) {
     const mirror = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.078, 0.1, 20, 1, true), new THREE.MeshStandardMaterial({ color: 0xe8e8ee, metalness: 0.9, roughness: 0.15, side: THREE.DoubleSide }));
     mirror.position.y = -0.01;
     b.add(glass, liquid, precip, mirror);
-    register(makeContainer({ name: '烧杯', mesh: b, liquidMesh: liquid, precipMesh: precip, mirrorMesh: mirror, size: [0.09, 0.08, 0.09] }), new THREE.Vector3(-4.44 + i * 0.22, 0.62, 2.5));
+    register(makeContainer({ name: '烧杯', mesh: b, liquidMesh: liquid, precipMesh: precip, mirrorMesh: mirror, size: [0.09, 0.08, 0.09] }), new THREE.Vector3(-4.44 + i * 0.22, 0.645, 2.5));
   }
   // 锥形瓶 ×2
   for (let i = 0; i < 2; i++) {
@@ -230,7 +230,7 @@ export function buildFreeLab(scene, world, offset) {
     const precip = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.08, 0.03, 18), std(0xffffff));
     precip.position.y = 0.03;
     f.add(bodyM, neck, liquid, precip);
-    register(makeContainer({ name: '锥形瓶', mesh: f, liquidMesh: liquid, precipMesh: precip, size: [0.1, 0.12, 0.1] }), new THREE.Vector3(-5.05 + i * 0.3, 0.62, 2.5));
+    register(makeContainer({ name: '锥形瓶', mesh: f, liquidMesh: liquid, precipMesh: precip, size: [0.1, 0.12, 0.1] }), new THREE.Vector3(-5.05 + i * 0.3, 0.57, 2.5));
   }
   // 量筒
   {
@@ -241,7 +241,7 @@ export function buildFreeLab(scene, world, offset) {
     const precip = new THREE.Mesh(new THREE.CylinderGeometry(0.029, 0.032, 0.03, 16), std(0xffffff));
     precip.position.y = -0.05;
     c.add(bodyM, liquid, precip);
-    register(makeContainer({ name: '量筒', mesh: c, liquidMesh: liquid, precipMesh: precip, size: [0.04, 0.09, 0.04] }), new THREE.Vector3(4.4, 0.62, 2.42));
+    register(makeContainer({ name: '量筒', mesh: c, liquidMesh: liquid, precipMesh: precip, size: [0.04, 0.09, 0.04] }), new THREE.Vector3(4.4, 0.655, 2.42));
   }
   // 圆底烧瓶
   {
@@ -256,7 +256,7 @@ export function buildFreeLab(scene, world, offset) {
     const precip = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.03, 14), std(0xffffff));
     precip.position.y = -0.015;
     f.add(ball, neck, liquid, precip);
-    register(makeContainer({ name: '圆底烧瓶', mesh: f, liquidMesh: liquid, precipMesh: precip, size: [0.09, 0.1, 0.09] }), new THREE.Vector3(5.1, 0.62, 2.62));
+    register(makeContainer({ name: '圆底烧瓶', mesh: f, liquidMesh: liquid, precipMesh: precip, size: [0.09, 0.1, 0.09] }), new THREE.Vector3(5.1, 0.59, 2.62));
   }
   // 蒸发皿
   {
@@ -267,7 +267,7 @@ export function buildFreeLab(scene, world, offset) {
     const precip = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.055, 0.015, 18), std(0xffffff));
     precip.position.y = -0.012;
     e.add(dish, liquid, precip);
-    register(makeContainer({ name: '蒸发皿', mesh: e, liquidMesh: liquid, precipMesh: precip, size: [0.09, 0.025, 0.09] }), new THREE.Vector3(5.4, 0.62, 2.42));
+    register(makeContainer({ name: '蒸发皿', mesh: e, liquidMesh: liquid, precipMesh: precip, size: [0.09, 0.025, 0.09] }), new THREE.Vector3(5.4, 0.588, 2.42));
   }
   // 集气瓶
   {
@@ -280,7 +280,7 @@ export function buildFreeLab(scene, world, offset) {
     const precip = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.03, 16), std(0xffffff));
     precip.position.y = -0.05;
     j.add(bodyM, capM, liquid, precip);
-    register(makeContainer({ name: '集气瓶', mesh: j, liquidMesh: liquid, precipMesh: precip, size: [0.06, 0.09, 0.06] }), new THREE.Vector3(5.2, 0.62, 2.42));
+    register(makeContainer({ name: '集气瓶', mesh: j, liquidMesh: liquid, precipMesh: precip, size: [0.06, 0.09, 0.06] }), new THREE.Vector3(5.2, 0.655, 2.42));
   }
 
   // ---------- 大型试剂柜 ×4（57 种药品带标签）----------
@@ -361,7 +361,7 @@ export function buildFreeLab(scene, world, offset) {
       const bottle = makeBottle(item, key, isSolid);
       const r = Math.floor(slot / COLS), c2 = slot % COLS;
       const lx = -0.83 + c2 * 0.332;
-      const ly = shelfYs[r] + 0.085;
+      const ly = shelfYs[r] + 0.02;
       register(bottle, new THREE.Vector3(cabX - lx, ly, 5.2));
       bottle.mesh.rotation.y = Math.PI;
       if (bottle.body) bottle.body.quaternion.setFromEuler(0, Math.PI, 0);
