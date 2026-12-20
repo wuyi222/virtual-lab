@@ -315,6 +315,11 @@ export function buildFreeRoom() {
     { minX: -hw + 0.35, maxX: hw - 0.35, minZ: -hw + 0.35, maxZ: -hw + 0.65 },
     { minX: -hw + 0.35, maxX: hw - 0.35, minZ: hw - 0.65, maxZ: hw - 0.35 },
     { minX: -hw + 0.35, maxX: -hw + 0.65, minZ: -hw + 0.35, maxZ: hw - 0.35 },
-    { minX: hw - 0.65, maxX: hw - 0.35, minZ: -hw + 0.35, maxZ: hw - 0.35 }
+    { minX: hw - 0.65, maxX: hw - 0.35, minZ: -hw + 0.35, maxZ: hw - 0.35 },
+    { minX: -5.1, maxX: -2.7, minZ: 4.95, maxZ: 5.85 }, { minX: -2.5, maxX: -0.1, minZ: 4.95, maxZ: 5.85 },
+    { minX: 0.1, maxX: 2.5, minZ: 4.95, maxZ: 5.85 }, { minX: 2.7, maxX: 5.1, minZ: 4.95, maxZ: 5.85 },
+    { minX: -5.9, maxX: -3.9, minZ: 2.15, maxZ: 2.9 }, { minX: 3.9, maxX: 5.9, minZ: 2.15, maxZ: 2.9 },
+    { minX: -1.85, maxX: 1.85, minZ: 1.7, maxZ: 3.5 },
+    { minX: -5.3, maxX: -3.7, minZ: -3.7, maxZ: -2.3 }
   ] };
 }

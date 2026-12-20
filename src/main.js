@@ -214,6 +214,7 @@ function raycast() {
     promptEl.classList.remove('hidden');
     if (held) {
       if (hoverPickable.kind === 'faucet' && held.kind === 'container') promptText.textContent = `用${held.name}接水（点击/E）`;
+      else if (held.isMatch && (hoverPickable.kind === 'solid' || hoverPickable.kind === 'container')) promptText.textContent = `用火柴点燃${hoverPickable.name}（点击/E）`;
       else if (hoverPickable.kind === 'container' && (held.kind === 'reagent' || held.kind === 'solid' || held.isLamp)) {
         promptText.textContent = held.isLamp ? `用酒精灯加热${hoverPickable.name}（点击/E）` : `将${held.name}加入${hoverPickable.name}（点击/E）`;
       } else promptText.textContent = `放下 ${held.name}（点击/E，抛掷）`;
@@ -277,6 +278,18 @@ function doPourOrDrop(target) {
     } else {
       const r = freeLab.turnOnWater();
       showToast(r.text);
+    }
+    return;
+  }
+  if (held && held.isMatch) {
+    if (target.kind === 'container') {
+      const r = freeLab.ignite(null, target);
+      showToast(r.text);
+    } else if (target.kind === 'solid') {
+      const r = freeLab.ignite(target, null);
+      showToast(r.text);
+    } else {
+      dropHeld(true);
     }
     return;
   }
@@ -425,8 +438,14 @@ function buildFreeHelpBody() {
   <li>大理石 + 盐酸 → 产生气泡（二氧化碳）</li>
   <li>酚酞 + NaOH → 溶液变红；再加盐酸中和 → 红色褪去</li>
   <li>石蕊 + 盐酸 → 变红；石蕊 + NaOH → 变蓝</li>
-  <li>CuSO₄ + NaOH → 蓝色沉淀；FeCl₃ + NaOH → 红褐色沉淀</li>
-  <li>NaOH 溶于水 → 放热</li>
+  <li>CuSO₄ + NaOH → 蓝色沉淀；FeCl₃ + NaOH → 红褐色沉淀；FeCl₂ + NaOH → 白→灰绿</li>
+  <li>AgNO₃ + NaCl → 白色沉淀 AgCl（检验 Cl⁻）；BaCl₂ + H₂SO₄ → 白色沉淀 BaSO₄</li>
+  <li>KSCN + FeCl₃ → 溶液变血红色（检验 Fe³⁺）</li>
+  <li>铁片 + CuSO₄ → 表面析出红色铜；铜片 + AgNO₃ → 析出银白色 Ag</li>
+  <li>钠 + 水 → 浮游燃烧（黄色火焰）；镁条 + 火柴点燃 → 耀眼白光</li>
+  <li>氯水 + KI → 溶液变黄（I₂）；再加淀粉 → 变蓝</li>
+  <li>乙醇使酸性 KMnO₄ 褪色；乙醛 + 银氨溶液加热 → 银镜；NaOH 溶于水 → 放热</li>
+  <li><b>火柴用法</b>：拿火柴对准固体瓶/容器按 E 点燃（镁/铝/铁/硫/碳可燃烧）</li>
   </ul>
   <div class="note">⚠️ 反应现象为教学演示（颜色/气泡定性示意），非真实定量数据。</div>`;
 }
