@@ -103,5 +103,7 @@ canvas#scene { display:block; width:100%; height:100%; }
   #panel { left:6px; right:6px; width:auto; }
   #chat { right:6px; }
   #zone-cards { grid-template-columns:repeat(2,1fr); }
-  #zone-bar { display:none; }
+  #zone-bar { display:flex; flex-wrap:wrap; justify-content:center; }
+  .zone-btn { font-size:11px; padding:4px 9px; }
+  #subtitle { display:none; }
 }
