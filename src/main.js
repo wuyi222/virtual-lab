@@ -301,8 +301,16 @@ function dropHeld(withThrow) {
     if (withThrow) {
       freeLab.dropItem(item, new THREE.Vector3(fwd.x * 5.5, 1.8, fwd.z * 5.5));
     } else {
-      // 轻放：放置在准星前方 1.3m 处
-      const place = new THREE.Vector3(player.pos.x + fwd.x * 1.3, 0.3, player.pos.z + fwd.z * 1.3);
+      // 轻放：射线找放置表面（桌面/层板），否则放准星前方地面
+      const halfH = item.shape && item.shape.radius ? item.shape.radius : (item.shape && item.shape.halfExtents ? item.shape.halfExtents.y : 0.08);
+      let place;
+      const shits = raycaster.intersectObjects(freeLab.surfaces, false);
+      if (shits.length && shits[0].distance < 6) {
+        place = shits[0].point.clone().sub(roomOffset);
+        place.y += halfH + 0.012;
+      } else {
+        place = new THREE.Vector3(player.pos.x + fwd.x * 1.3, halfH + 0.02, player.pos.z + fwd.z * 1.3);
+      }
       item.mesh.position.copy(place);
       freeLab.dropItem(item, new THREE.Vector3(0, 0, 0));
     }

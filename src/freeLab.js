@@ -54,6 +54,7 @@ export function buildFreeLab(scene, world, offset) {
   const group = new THREE.Group();
   scene.add(group);
   const pickables = [];
+  const surfaces = [];
   const bubblePool = [];
   const flamePool = [];
   const gasPool = [];
@@ -71,6 +72,7 @@ export function buildFreeLab(scene, world, offset) {
   const tableTop = box(3.0, 0.08, 1.4, 0xcfd6e0, { roughness: 0.5 });
   tableTop.position.y = 0.96;
   table.add(tableTop);
+  surfaces.push(tableTop);
   for (const [lx, lz] of [[-1.4, -0.6], [1.4, -0.6], [-1.4, 0.6], [1.4, 0.6]]) {
     const leg = box(0.1, 0.96, 0.1, 0x6a7280, { metalness: 0.4 });
     leg.position.set(lx, 0.48, lz);
@@ -118,6 +120,7 @@ export function buildFreeLab(scene, world, offset) {
       const shelf = box(1.66, 0.03, 0.5, 0x8a7a5c);
       shelf.position.y = 0.55 + s * 0.6;
       rack.add(shelf);
+      surfaces.push(shelf);
     }
     group.add(rack);
     for (let s = 0; s < 3; s++) {
@@ -360,6 +363,7 @@ export function buildFreeLab(scene, world, offset) {
   ramp.position.set(-4.5, 0.35, -3);
   ramp.rotation.z = -0.35;
   group.add(ramp);
+  surfaces.push(ramp);
   const rampBody = new CANNON.Body({ mass: 0, shape: new CANNON.Box(new CANNON.Vec3(0.5, 0.015, 0.35)), position: new CANNON.Vec3(-4.5 + O.x, 0.35 + O.y, -3 + O.z) });
   rampBody.quaternion.setFromEuler(0, 0, -0.35);
   world.addBody(rampBody);
@@ -472,7 +476,7 @@ export function buildFreeLab(scene, world, offset) {
 
   // ---------- API ----------
   const api = {
-    group, pickables,
+    group, pickables, surfaces,
     setTaskCallback(fn) { onTaskDone = fn; },
     turnOnWater() {
       const f = pickables.find(p => p.id === 'faucet');
